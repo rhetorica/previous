@@ -238,7 +238,7 @@ void DMA_CSR_Write(void) {
             dma_m2m();
         }
     }
-    if (writecsr&DMA_CLRCOMPLETE) {
+    if ((writecsr&DMA_CLRCOMPLETE) && (dma[channel].csr&DMA_ENABLE)) {
         dma[channel].csr &= ~DMA_COMPLETE;
     }
     if (!(dma[channel].csr&DMA_COMPLETE)) {
@@ -817,22 +817,18 @@ static void dma_enet_interrupt(int channel) {
     set_interrupt(interrupt, SET_INT);
 }
 
-bool dma_enet_write_memory(bool eop) {
+void dma_enet_write_memory(bool eop) {
     Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel Ethernet Receive: Write to memory at $%08x, %i bytes",
                dma[CHANNEL_EN_RX].next,dma[CHANNEL_EN_RX].limit-dma[CHANNEL_EN_RX].next);
     
     if (!(dma[CHANNEL_EN_RX].csr&DMA_ENABLE)) {
         Log_Printf(LOG_WARN, "[DMA] Channel Ethernet Receive: Error! DMA not enabled!");
-        return true;
+        return;
     }
     if ((dma[CHANNEL_EN_RX].limit%DMA_BURST_SIZE) || (dma[CHANNEL_EN_RX].next%DMA_BURST_SIZE)) {
         Log_Printf(LOG_WARN, "[DMA] Channel Ethernet Receive: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_EN_RX].next, dma[CHANNEL_EN_RX].limit);
         abort();
-    }
-    /* Required to avoid premature end of chaining */
-    if (dma[CHANNEL_EN_RX].csr&DMA_COMPLETE) {
-        return false;
     }
     
     if (enet_rx_buffer.size == enet_rx_buffer.limit) {
@@ -870,8 +866,6 @@ bool dma_enet_write_memory(bool eop) {
     }
 
     dma_enet_interrupt(CHANNEL_EN_RX);
-    
-    return true;
 }
 
 bool dma_enet_read_memory(void) {
