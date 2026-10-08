@@ -994,7 +994,11 @@ static void SCSI_Command(uint8_t *cdb) {
 bool SCSIdisk_Select(uint8_t target) {
     
     /* If there is no disk drive present, return timeout true */
-    if (SCSIdisk[target].devtype==SD_NONE) {
+    if (target >= ESP_MAX_DEVS) {
+        Log_Printf(LOG_WARN, "[SCSI] Selection: Invalid target (%i)", target);
+        SCSIbus.phase = PHASE_ST;
+        return true;
+    } else if (SCSIdisk[target].devtype==SD_NONE) {
         Log_Printf(LOG_SCSI_LEVEL, "[SCSI] Selection timeout, target = %i", target);
         SCSIbus.phase = PHASE_ST;
         return true;
