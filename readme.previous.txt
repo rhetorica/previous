@@ -488,6 +488,7 @@ Previous v4.4:
 Previous v4.5 (unreleased):
   > Fixes bug that could cause permanent Ethernet DMA failures.
   > Fixes bug in 68030 MMU that could cause rare guest system crashes.
+  > Fixes bug that made it possible to select invalid SCSI targets.
 
 
  7) Running Previous

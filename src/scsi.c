@@ -991,11 +991,11 @@ static void SCSI_Command(uint8_t *cdb) {
 
 
 /* SCSI disk access */
-bool SCSIdisk_Select(uint8_t target) {
+bool SCSIdisk_Select(uint8_t initiator, uint8_t target) {
     
     /* If there is no disk drive present, return timeout true */
-    if (target >= ESP_MAX_DEVS) {
-        Log_Printf(LOG_WARN, "[SCSI] Selection: Invalid target (%i)", target);
+    if (target == initiator || target >= ESP_MAX_DEVS) {
+        Log_Printf(LOG_WARN, "[SCSI] Invalid selection (initiator %i, target %i)", initiator, target);
         SCSIbus.phase = PHASE_ST;
         return true;
     } else if (SCSIdisk[target].devtype==SD_NONE) {
