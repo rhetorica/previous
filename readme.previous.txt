@@ -1,6 +1,6 @@
 
 
-                                  Previous 4.4
+                                  Previous 4.5
 
 
 
@@ -485,7 +485,7 @@ Previous v4.4:
   > Improves generated PNG files to have smaller file sizes.
   > Improves efficiency, reliability and timing of sound output.
 
-Previous v4.5 (unreleased):
+Previous v4.5:
   > Fixes bug that could cause permanent Ethernet DMA failures.
   > Fixes bug in 68030 MMU that could cause rare guest system crashes.
   > Fixes bug that made it possible to select invalid SCSI targets.
