@@ -314,16 +314,14 @@ void EN_CounterHi_Read(void) { /* 0x0200600f */
 #define ENET_RX_SHORT   20
 
 /* Ethernet states */
-enum {
-    RECV_STATE_WAITING,
-    RECV_STATE_RECEIVING
-} receiver_state;
-
 static bool tx_eop;
 static bool rx_bop;
 static bool rx_eop;
-static int old_size;
+static int rx_state;
 static int en_state;
+
+#define RX_STATE_WAITING   0
+#define RX_STATE_RECEIVING 1
 
 #define EN_DISCONNECTED    0
 #define EN_LOOPBACK        1
@@ -417,6 +415,7 @@ static bool enet_packet_for_me(uint8_t *packet) {
 }
 
 void enet_receive(uint8_t *pkt, int len) {
+    Statusbar_BlinkLed(DEVICE_LED_ENET);
     if (enet_packet_for_me(pkt)) {
         print_packet(pkt, len, 0);
         memcpy(enet_rx_buffer.data, pkt, len);
@@ -433,6 +432,7 @@ void enet_receive(uint8_t *pkt, int len) {
 }
 
 static void enet_send(uint8_t *pkt, int len) {
+    Statusbar_BlinkLed(DEVICE_LED_ENET);
     print_packet(pkt, len, 1);
     /* Send to real world network */
     enet_input(pkt, len);
@@ -443,6 +443,7 @@ static void enet_send(uint8_t *pkt, int len) {
 }
 
 static void enet_loopback(uint8_t *pkt, int len) {
+    Statusbar_BlinkLed(DEVICE_LED_ENET);
     print_packet(pkt, len, 1);
     if (!rx_eop || enet_packet_for_me(pkt)) {
         Log_Printf(LOG_WARN, "[EN] Loopback packet.");
@@ -492,10 +493,9 @@ static void enet_rx(void) {
     en_state = enet_state();
     
     /* Receive packet */
-    switch (receiver_state) {
-        case RECV_STATE_WAITING:
+    switch (rx_state) {
+        case RX_STATE_WAITING:
             if (enet_rx_buffer.size>0) {
-                Statusbar_BlinkLed(DEVICE_LED_ENET);
                 Log_Printf(LOG_EN_LEVEL, "[EN] Receiving packet from %02X:%02X:%02X:%02X:%02X:%02X",
                            enet_rx_buffer.data[6], enet_rx_buffer.data[7], enet_rx_buffer.data[8],
                            enet_rx_buffer.data[9], enet_rx_buffer.data[10], enet_rx_buffer.data[11]);
@@ -507,16 +507,16 @@ static void enet_rx(void) {
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
                     break; /* Keep on waiting for a good packet */
                 } else /* Fall through to receiving state */
-                    receiver_state = RECV_STATE_RECEIVING;
+                    rx_state = RX_STATE_RECEIVING;
             } else if (en_state == EN_THINWIRE || en_state == EN_TWISTEDPAIR) {
                 /* Receive from real world network */
                 enet_output();
                 break;
             } else
                 break;
-        case RECV_STATE_RECEIVING:
+        case RX_STATE_RECEIVING:
             if (enet_rx_buffer.size>0) {
-                old_size = enet_rx_buffer.size;
+                int old_size = enet_rx_buffer.size;
                 dma_enet_write_memory(rx_bop, rx_eop);
                 rx_bop = false;
                 if (enet_rx_buffer.size==old_size) {
@@ -524,10 +524,8 @@ static void enet_rx(void) {
                     enet_rx_interrupt(RXSTAT_OVERFLOW);
                     enet_rx_buffer.size = 0;
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
-                    receiver_state = RECV_STATE_WAITING;
-                    break; /* Go back to waiting state */
-                }
-                if (enet_rx_buffer.size>0) {
+                    /* Go back to waiting state */
+                } else if (enet_rx_buffer.size>0) {
                     Log_Printf(LOG_WARN, "[EN] Receiving packet: Transfer not complete!");
                     break; /* Loop in receiving state */
                 } else if (!rx_eop) {
@@ -540,12 +538,13 @@ static void enet_rx(void) {
                         enet_tx_interrupt(TXSTAT_TX_RECVD);
                     }
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
-                    receiver_state = RECV_STATE_WAITING;
+                    /* Go back to waiting state */
                 }
-            }
-            break;
-            
+            } else if (en_state == EN_LOOPBACK) {
+                break; /* Loop in receiving state */
+            } /* Fall through */            
         default:
+            rx_state = RX_STATE_WAITING;
             break;
     }
 }
@@ -561,7 +560,7 @@ static void enet_tx(void) {
             Log_Printf(LOG_EN_LEVEL, "[EN] Network is busy. Transmission delayed.");
             CycInt_UpdateTimeEvent(100, 0, EVENT_ENET_TX); /* fast retry */
         } else {
-            old_size = enet_tx_buffer.size;
+            int old_size = enet_tx_buffer.size;
             tx_eop = dma_enet_read_memory();
             if (enet_tx_buffer.size>0) {
                 enet_tx_release(TXSTAT_TX_RECVD|TXSTAT_SHORTED);
@@ -595,7 +594,6 @@ static void enet_tx(void) {
                     enet_tx_buffer.size=0;
                 }
             } else if (tx_eop) {
-                Statusbar_BlinkLed(DEVICE_LED_ENET);
                 Log_Printf(LOG_EN_LEVEL, "[EN] Sending packet to %02X:%02X:%02X:%02X:%02X:%02X",
                            enet_tx_buffer.data[0], enet_tx_buffer.data[1], enet_tx_buffer.data[2],
                            enet_tx_buffer.data[3], enet_tx_buffer.data[4], enet_tx_buffer.data[5]);
@@ -679,10 +677,9 @@ static void new_enet_rx(void) {
     en_state = new_enet_state();
     
     /* Receive packet */
-    switch (receiver_state) {
-        case RECV_STATE_WAITING:
+    switch (rx_state) {
+        case RX_STATE_WAITING:
             if (enet_rx_buffer.size>0) {
-                Statusbar_BlinkLed(DEVICE_LED_ENET);
                 Log_Printf(LOG_EN_LEVEL, "[EN] Receiving packet from %02X:%02X:%02X:%02X:%02X:%02X",
                            enet_rx_buffer.data[6], enet_rx_buffer.data[7], enet_rx_buffer.data[8],
                            enet_rx_buffer.data[9], enet_rx_buffer.data[10], enet_rx_buffer.data[11]);
@@ -693,16 +690,16 @@ static void new_enet_rx(void) {
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
                     break; /* Keep on waiting for a good packet */
                 } else /* Fall through to receiving state */
-                    receiver_state = RECV_STATE_RECEIVING;
+                    rx_state = RX_STATE_RECEIVING;
             } else if (en_state == EN_THINWIRE || en_state == EN_TWISTEDPAIR) {
                 /* Receive from real world network */
                 enet_output();
                 break;
             } else
                 break;
-        case RECV_STATE_RECEIVING:
+        case RX_STATE_RECEIVING:
             if (enet_rx_buffer.size>0) {
-                old_size = enet_rx_buffer.size;
+                int old_size = enet_rx_buffer.size;
                 dma_enet_write_memory(true, true);
                 if (enet_rx_buffer.size==old_size) {
                     Log_Printf(LOG_WARN, "[EN] Receiving packet: Error! Receiver overflow (DMA disabled)!");
@@ -710,10 +707,8 @@ static void new_enet_rx(void) {
                     enet.rx_mode &= ~RXMODE_ENABLE;
                     enet_rx_buffer.size = 0;
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
-                    receiver_state = RECV_STATE_WAITING;
-                    break; /* Go back to waiting state */
-                }
-                if (enet_rx_buffer.size>0) {
+                    /* Go back to waiting state */
+                } else if (enet_rx_buffer.size>0) {
                     Log_Printf(LOG_WARN, "[EN] Receiving packet: Transfer not complete!");
                     break; /* Loop in receiving state */
                 } else { /* done */
@@ -723,12 +718,13 @@ static void new_enet_rx(void) {
                         enet_tx_interrupt(TXSTAT_TX_RECVD);
                     }
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
-                    receiver_state = RECV_STATE_WAITING;
+                    /* Go back to waiting state */
                 }
-            }
-            break;
-            
+            } else if (en_state == EN_LOOPBACK) {
+                break; /* Loop in receiving state */
+            } /* Fall through */
         default:
+            rx_state = RX_STATE_WAITING;
             break;
     }
 }
@@ -752,7 +748,6 @@ static void new_enet_tx(void) {
                 } else if (en_state == EN_LOOPBACK) {
                     enet_loopback(enet_tx_buffer.data, enet_tx_buffer.size);
                 } else {
-                    Statusbar_BlinkLed(DEVICE_LED_ENET);
                     Log_Printf(LOG_EN_LEVEL, "[EN] Sending packet to %02X:%02X:%02X:%02X:%02X:%02X",
                                enet_tx_buffer.data[0], enet_tx_buffer.data[1], enet_tx_buffer.data[2],
                                enet_tx_buffer.data[3], enet_tx_buffer.data[4], enet_tx_buffer.data[5]);
@@ -784,7 +779,7 @@ void Ethernet_RX_Handler(void) {
         enet_rx();
     }
     
-    CycInt_UpdateTimeEvent(receiver_state==RECV_STATE_WAITING?ENET_RX_DELAY:ENET_RX_SHORT, 0, EVENT_ENET_RX);
+    CycInt_UpdateTimeEvent(rx_state == RX_STATE_WAITING ? ENET_RX_DELAY : ENET_RX_SHORT, 0, EVENT_ENET_RX);
 }
 
 void Ethernet_TX_Handler(void) {
@@ -807,7 +802,7 @@ void enet_reset(void) {
         }
         if (!CycInt_EventPending(EVENT_ENET_RX)) {
             Log_Printf(LOG_WARN, "[EN] Starting transmitter/receiver");
-            receiver_state = RECV_STATE_WAITING;
+            rx_state = RX_STATE_WAITING;
             CycInt_AddTimeEvent(ENET_RX_DELAY, 0, EVENT_ENET_RX);
         }
         dma_enet_start_read(); /* In case transmitter DMA is already enabled. */
