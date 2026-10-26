@@ -236,10 +236,15 @@ void DMA_CSR_Write(void) {
                 dma[channel].csr &= ~DMA_ENABLE;
             }
             dma_m2m();
+        } else if (channel == CHANNEL_EN_TX) {
+            dma_enet_start_read();
         }
     }
     if ((writecsr&DMA_CLRCOMPLETE) && (dma[channel].csr&DMA_ENABLE)) {
         dma[channel].csr &= ~DMA_COMPLETE;
+        if (channel == CHANNEL_EN_TX) {
+            dma_enet_start_read();
+        }
     }
     if (!(dma[channel].csr&DMA_COMPLETE)) {
         set_interrupt(interrupt, RELEASE_INT);
@@ -792,9 +797,9 @@ void dma_printer_read_memory(void) {
 }
 
 
-/* Channel Ethernet (this channel does not use DMA buffering) */
-#define EN_EOP      0x80000000 /* end of packet */
-#define EN_BOP      0x40000000 /* beginning of packet */
+/* Channel Ethernet (DMA buffering not implemented) */
+#define EN_EOP      0x80000000 /* end of packet (inverted on receiver) */
+#define EN_BOP      0x40000000 /* beginning of packet (inverted on receiver) */
 #define ENADDR(x)   ((x)&~(EN_EOP|EN_BOP))
 
 static void dma_enet_interrupt(int channel) {
@@ -817,7 +822,7 @@ static void dma_enet_interrupt(int channel) {
     set_interrupt(interrupt, SET_INT);
 }
 
-void dma_enet_write_memory(bool eop) {
+void dma_enet_write_memory(bool bop, bool eop) {
     Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel Ethernet Receive: Write to memory at $%08x, %i bytes",
                dma[CHANNEL_EN_RX].next,dma[CHANNEL_EN_RX].limit-dma[CHANNEL_EN_RX].next);
     
@@ -847,6 +852,14 @@ void dma_enet_write_memory(bool eop) {
         dma[CHANNEL_EN_RX].csr |= (DMA_COMPLETE|DMA_BUSEXC);
     } ENDTRY
     
+    if (!bop) {
+        Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel Ethernet Receive: Not first buffer.");
+        dma[CHANNEL_EN_RX].next |= EN_BOP;
+    }
+    if (!eop || enet_rx_buffer.size>0) {
+        Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel Ethernet Receive: Not last buffer.");
+        dma[CHANNEL_EN_RX].next |= EN_EOP;
+    }
     if (enet_rx_buffer.size==0) {
         /* Save last byte count */
         dma[CHANNEL_EN_RX].saved_limit = dma[CHANNEL_EN_RX].next;
@@ -859,13 +872,20 @@ void dma_enet_write_memory(bool eop) {
                 }
             }
         }
-        if (eop) { /* TODO: check if this is correct */
-            Log_Printf(LOG_WARN, "[DMA] Channel Ethernet Receive: Last buffer of chain done.");
-            dma[CHANNEL_EN_RX].next|=EN_BOP;
-        }
     }
 
     dma_enet_interrupt(CHANNEL_EN_RX);
+}
+
+void dma_enet_start_read(void) {
+    if (dma[CHANNEL_EN_TX].csr&DMA_ENABLE) {
+        int64_t size = ENADDR(dma[CHANNEL_EN_TX].limit) - dma[CHANNEL_EN_TX].next;
+        Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel Ethernet Transmit: %d bytes available", (int)size);
+        if (size > 0 && size < 65536 && !CycInt_EventPending(EVENT_ENET_TX)) {
+            /* Note: Timings become incorrect if segment is split on the receiver side. */
+            CycInt_AddTimeEvent(size * 0.8, 0, EVENT_ENET_TX);
+        }
+    }
 }
 
 bool dma_enet_read_memory(void) {
@@ -889,7 +909,7 @@ bool dma_enet_read_memory(void) {
             dma[CHANNEL_EN_TX].csr |= (DMA_COMPLETE|DMA_BUSEXC);
         } ENDTRY
         
-        if (dma[CHANNEL_EN_TX].limit&EN_EOP) {
+        if ((dma[CHANNEL_EN_TX].limit&EN_EOP) || ConfigureParams.System.bTurbo) {
             Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel Ethernet Transmit: Packet done.");
             dma_enet_interrupt(CHANNEL_EN_TX);
             return true;
@@ -1168,9 +1188,15 @@ void TDMA_CSR_Write(void) {
     }
     if (writecsr&DMA_SETENABLE) {
         dma[channel].csr |= DMA_ENABLE;
+        if (channel == CHANNEL_EN_TX) {
+            dma_enet_start_read();
+        }
     }
-    if (writecsr&DMA_CLRCOMPLETE) {
+    if ((writecsr&DMA_CLRCOMPLETE) && (dma[channel].csr&DMA_ENABLE)) {
         dma[channel].csr &= ~DMA_COMPLETE;
+        if (channel == CHANNEL_EN_TX) {
+            dma_enet_start_read();
+        }
     }
     if (!(dma[channel].csr&DMA_COMPLETE)) {
         set_interrupt(interrupt, RELEASE_INT);
