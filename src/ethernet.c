@@ -418,6 +418,10 @@ void enet_receive(uint8_t *pkt, int len) {
     Statusbar_BlinkLed(DEVICE_LED_ENET);
     if (enet_packet_for_me(pkt)) {
         print_packet(pkt, len, 0);
+        if (len > EN_PACKET_MAX) {
+            Log_Printf(LOG_WARN, "[EN] Packet is too big (%d).", len);
+            return;
+        }
         memcpy(enet_rx_buffer.data, pkt, len);
         rx_eop = true;
         len += 4; /* Checksum */
@@ -445,8 +449,9 @@ static void enet_send(uint8_t *pkt, int len) {
 static void enet_loopback(uint8_t *pkt, int len) {
     Statusbar_BlinkLed(DEVICE_LED_ENET);
     print_packet(pkt, len, 1);
-    if (!rx_eop || enet_packet_for_me(pkt)) {
+    if (enet_rx_buffer.count>0 || (enet_rx_buffer.count==0 && enet_packet_for_me(pkt))) {
         Log_Printf(LOG_WARN, "[EN] Loopback packet.");
+        enet_rx_buffer.count = 1;
         print_packet(pkt, len, 0);
         memcpy(enet_rx_buffer.data, pkt, len);
         rx_eop = tx_eop;
@@ -455,6 +460,10 @@ static void enet_loopback(uint8_t *pkt, int len) {
         CycInt_AddTimeEvent(1, 0, EVENT_ENET_RX); /* receive immediately */
     } else {
         Log_Printf(LOG_WARN, "[EN] Packet is not for me.");
+        enet_rx_buffer.count = -1;
+    }
+    if (tx_eop) {
+        enet_rx_buffer.count = 0;
     }
 }
 
@@ -500,10 +509,11 @@ static void enet_rx(void) {
                            enet_rx_buffer.data[6], enet_rx_buffer.data[7], enet_rx_buffer.data[8],
                            enet_rx_buffer.data[9], enet_rx_buffer.data[10], enet_rx_buffer.data[11]);
                 rx_bop = true;
+                enet_rx_buffer.frag = 0;
                 if (enet_rx_buffer.size<ENET_FRAMESIZE_MIN && !(enet.rx_mode&RXMODE_ENA_SHORT)) {
                     Log_Printf(LOG_WARN, "[EN] Received packet is short (%i byte)",enet_rx_buffer.size);
                     enet_rx_interrupt(RXSTAT_SHORT_PKT);
-                    enet_rx_buffer.size = 0;
+                    enet_rx_buffer.size = enet_rx_buffer.count = 0;
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
                     break; /* Keep on waiting for a good packet */
                 } else /* Fall through to receiving state */
@@ -517,12 +527,11 @@ static void enet_rx(void) {
         case RX_STATE_RECEIVING:
             if (enet_rx_buffer.size>0) {
                 int old_size = enet_rx_buffer.size;
-                dma_enet_write_memory(rx_bop, rx_eop);
-                rx_bop = false;
+                rx_bop = dma_enet_write_memory(rx_bop, rx_eop);
                 if (enet_rx_buffer.size==old_size) {
                     Log_Printf(LOG_WARN, "[EN] Receiving packet: Error! Receiver overflow (DMA disabled)!");
+                    enet_rx_buffer.size = enet_rx_buffer.count = 0;
                     enet_rx_interrupt(RXSTAT_OVERFLOW);
-                    enet_rx_buffer.size = 0;
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
                     /* Go back to waiting state */
                 } else if (enet_rx_buffer.size>0) {
@@ -533,6 +542,7 @@ static void enet_rx(void) {
                     break; /* Loop in receiving state */
                 } else { /* done */
                     Log_Printf(LOG_EN_LEVEL, "[EN] Receiving packet: Transfer complete.");
+                    enet_rx_buffer.count = 0;
                     enet_rx_interrupt(RXSTAT_PKT_OK);
                     if (en_state == EN_LOOPBACK) { /* same for thin wire loopback? */
                         enet_tx_interrupt(TXSTAT_TX_RECVD);
@@ -566,22 +576,12 @@ static void enet_tx(void) {
                 enet_tx_release(TXSTAT_TX_RECVD|TXSTAT_SHORTED);
                 if (enet_tx_buffer.size==old_size && !tx_eop) {
                     Log_Printf(LOG_WARN, "[EN] Sending packet: Error! Transmitter underflow (no EOP)!");
+                    enet_tx_buffer.size = enet_tx_buffer.count = enet_tx_buffer.frag = 0;
                     enet_tx_interrupt(TXSTAT_UNDERFLOW);
-                    enet_tx_buffer.size=0;
                 } else if (en_state == EN_DISCONNECTED) {
                     Log_Printf(LOG_EN_LEVEL, "[EN] Ethernet disconnected. 16 collisions in a row!");
+                    enet_tx_buffer.size = enet_tx_buffer.count = enet_tx_buffer.frag = 0;
                     enet_tx_interrupt(TXSTAT_16COLLS);
-                    enet_tx_buffer.size=0;
-                    tx_eop = false;
-                } else if (enet_tx_buffer.size>15) {
-                    static int count = 0; /* Strange, but required by diagnostics */
-                    count = tx_eop ? 0 : count + 1;
-                    if (count < 3) {
-                        enet_tx_buffer.size-=15;
-                    }
-                } else if (tx_eop) {
-                    Log_Printf(LOG_WARN, "[EN] Transmitter error: Early EOP!");
-                    enet_tx_buffer.size=0;
                     tx_eop = false;
                 }
             } else {
@@ -598,12 +598,12 @@ static void enet_tx(void) {
                            enet_tx_buffer.data[0], enet_tx_buffer.data[1], enet_tx_buffer.data[2],
                            enet_tx_buffer.data[3], enet_tx_buffer.data[4], enet_tx_buffer.data[5]);
                 enet_send(enet_tx_buffer.data, enet_tx_buffer.size);
-                enet_tx_buffer.size=0;
+                enet_tx_buffer.size = enet_tx_buffer.count = 0;
             }
         }
     } else {
         Log_Printf(LOG_WARN, "[EN] Sending packet: Error! Transmitter not ready!");
-        dma_enet_start_read(); /* retry */
+        dma_enet_start_read(0); /* retry */
     }
 }
 
@@ -683,10 +683,11 @@ static void new_enet_rx(void) {
                 Log_Printf(LOG_EN_LEVEL, "[EN] Receiving packet from %02X:%02X:%02X:%02X:%02X:%02X",
                            enet_rx_buffer.data[6], enet_rx_buffer.data[7], enet_rx_buffer.data[8],
                            enet_rx_buffer.data[9], enet_rx_buffer.data[10], enet_rx_buffer.data[11]);
+                enet_rx_buffer.frag = 0;
                 if (enet_rx_buffer.size<ENET_FRAMESIZE_MIN && !(enet.rx_mode&RXMODE_ENA_SHORT)) {
                     Log_Printf(LOG_WARN, "[EN] Received packet is short (%i byte)",enet_rx_buffer.size);
                     enet_rx_interrupt(RXSTAT_SHORT_PKT);
-                    enet_rx_buffer.size = 0;
+                    enet_rx_buffer.size = enet_rx_buffer.count = 0;
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
                     break; /* Keep on waiting for a good packet */
                 } else /* Fall through to receiving state */
@@ -703,9 +704,9 @@ static void new_enet_rx(void) {
                 dma_enet_write_memory(true, true);
                 if (enet_rx_buffer.size==old_size) {
                     Log_Printf(LOG_WARN, "[EN] Receiving packet: Error! Receiver overflow (DMA disabled)!");
+                    enet_rx_buffer.size = enet_rx_buffer.count = 0;
                     enet_rx_interrupt(RXSTAT_OVERFLOW);
                     enet.rx_mode &= ~RXMODE_ENABLE;
-                    enet_rx_buffer.size = 0;
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
                     /* Go back to waiting state */
                 } else if (enet_rx_buffer.size>0) {
@@ -713,6 +714,7 @@ static void new_enet_rx(void) {
                     break; /* Loop in receiving state */
                 } else { /* done */
                     Log_Printf(LOG_EN_LEVEL, "[EN] Receiving packet: Transfer complete.");
+                    enet_rx_buffer.count = 0;
                     enet_rx_interrupt(RXSTAT_PKT_OK);
                     if (en_state == EN_LOOPBACK) {
                         enet_tx_interrupt(TXSTAT_TX_RECVD);
@@ -753,13 +755,13 @@ static void new_enet_tx(void) {
                                enet_tx_buffer.data[3], enet_tx_buffer.data[4], enet_tx_buffer.data[5]);
                     enet_send(enet_tx_buffer.data, enet_tx_buffer.size);
                 }
-                enet_tx_buffer.size=0;
+                enet_tx_buffer.size = enet_tx_buffer.frag = 0;
                 enet_tx_interrupt(TXSTAT_READY);
             }
         }
     } else {
         Log_Printf(LOG_WARN, "[EN] Sending packet: Error! Transmitter not enabled!");
-        dma_enet_start_read(); /* retry */
+        dma_enet_start_read(0); /* retry */
     }
 }
 
@@ -792,6 +794,11 @@ void Ethernet_TX_Handler(void) {
     }
 }
 
+bool enet_loopback_enabled(void) {
+    int en_state = ConfigureParams.System.bTurbo ? new_enet_state() : enet_state();
+    return (en_state == EN_LOOPBACK);
+}
+
 void enet_reset(void) {
     if (enet.reset&EN_RESET) {
         enet.tx_status=ConfigureParams.System.bTurbo?0:TXSTAT_READY;
@@ -805,7 +812,7 @@ void enet_reset(void) {
             rx_state = RX_STATE_WAITING;
             CycInt_AddTimeEvent(ENET_RX_DELAY, 0, EVENT_ENET_RX);
         }
-        dma_enet_start_read(); /* In case transmitter DMA is already enabled. */
+        dma_enet_start_read(0); /* In case DMA transmit is already enabled. */
     }
 }
 
@@ -815,7 +822,9 @@ void Ethernet_Reset(bool hard) {
     if (hard) {
         enet.reset=EN_RESET;
         enet_rx_buffer.size=enet_tx_buffer.size=0;
-        enet_rx_buffer.limit=enet_tx_buffer.limit=EN_BUF_MAX;
+        enet_rx_buffer.frag=enet_tx_buffer.frag=0;
+        enet_rx_buffer.count=enet_tx_buffer.count=0;
+        enet_rx_buffer.limit=enet_tx_buffer.limit=EN_PACKET_MAX;
         enet.tx_status=ConfigureParams.System.bTurbo?0:TXSTAT_READY;
         CycInt_RemovePendingEvent(EVENT_ENET_RX);
         CycInt_RemovePendingEvent(EVENT_ENET_TX);
