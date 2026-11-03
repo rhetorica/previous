@@ -55,6 +55,7 @@ extern void File_MakeAbsoluteName(char *pszFileName);
 extern void File_MakeValidPathName(char *pPathName);
 extern void File_PathShorten(char *path, int dirs);
 extern void File_HandleDotDirs(char *path);
+extern char *File_GetCWD(char *buf, size_t bufsize);
 extern FILE *File_OpenTempFile(char **name);
 
 #ifdef __cplusplus
