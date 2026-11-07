@@ -17,6 +17,8 @@ const char Main_fileid[] = "Previous main.c";
 #include "timing.h"
 #include "configuration.h"
 #include "dialog.h"
+#include "file.h"
+#include "filename.h"
 #include "ioMem.h"
 #include "keymap.h"
 #include "log.h"
@@ -30,7 +32,6 @@ const char Main_fileid[] = "Previous main.c";
 #include "statusbar.h"
 #include "str.h"
 #include "debugui.h"
-#include "file.h"
 #include "dsp.h"
 #include "host.h"
 #include "grab.h"
@@ -393,8 +394,8 @@ static void Main_LoadInitialConfig(void) {
 	psGlobalConfig = malloc(FILENAME_MAX);
 	if (psGlobalConfig)
 	{
-		File_MakePathBuf(psGlobalConfig, FILENAME_MAX, CONFDIR,
-		                 "previous", "cfg");
+		FileName_MakePathBuf(psGlobalConfig, FILENAME_MAX, CONFDIR,
+		                     "previous", "cfg");
 		/* Try to load the global configuration file */
 		Configuration_Load(psGlobalConfig);
 
