@@ -187,6 +187,18 @@ void Log_UnInit(void)
 	TraceFile = File_Close(TraceFile);
 }
 
+
+/*-----------------------------------------------------------------------*/
+/**
+ * Return log file if log level matches
+ */
+FILE* Log_GetFile(LOGTYPE nType) {
+	if (hLogFile && nType <= TextLogLevel ) {
+		return hLogFile;
+	}
+	return NULL;
+}
+
 /*-----------------------------------------------------------------------
  * log/trace message repeat suppression handling
  */
