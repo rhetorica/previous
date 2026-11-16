@@ -641,22 +641,6 @@ static struct ni_node_t* ni_node_find(struct ni_node_t* node, struct ni_id_t* ni
 }
 
 
-/* Log */
-static void ni_log(struct rpc_t* rpc, struct nidb_t* ni, const char *format, ...) {
-    if (rpc->log) {
-        FILE* log = Log_GetFile(LOG_INFO);
-        if (log) {
-            va_list vargs;
-            va_start(vargs, format);
-            fprintf(log, "[%s:RPC:%s:%d:%s] ", rpc->hostname, rpc->name, rpc->proc, ni->tag);
-            vfprintf(log, format, vargs);
-            fprintf(log, "\n");
-            va_end(vargs);
-        }
-    }
-}
-
-
 /* XDR read and write */
 static int read_ni_id(struct xdr_t* m_in, struct ni_id_t* ni_id) {
     if (m_in->size < 2 * 4) {
@@ -692,7 +676,7 @@ static void write_ni_proplist(struct xdr_t* m_out, struct ni_prop_t* props) {
 
 /* Processes */
 static int proc_ping(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "PING");
+    rpc_log(rpc, "PING");
     return RPC_SUCCESS;
 }
 
@@ -705,7 +689,7 @@ static int proc_statistics(struct rpc_t* rpc, struct nidb_t* ni) {
     snprintf(checksum, sizeof(checksum), "%u", ni_node_checksum(ni->root));
     ni_prop_add(&props, "checksum", checksum);
     
-    ni_log(rpc, ni, "STATISTICS checksum=%s", checksum);
+    rpc_log(rpc, "STATISTICS checksum=%s", checksum);
     
     write_ni_proplist(m_out, props);
     
@@ -717,7 +701,7 @@ static int proc_statistics(struct rpc_t* rpc, struct nidb_t* ni) {
 static int proc_root(struct rpc_t* rpc, struct nidb_t* ni) {
     struct xdr_t* m_out = rpc->m_out;
     
-    ni_log(rpc, ni, "ROOT");
+    rpc_log(rpc, "ROOT");
     
     xdr_write_long(m_out, NI_OK);
         
@@ -736,7 +720,7 @@ static int proc_self(struct rpc_t* rpc, struct nidb_t* ni) {
     
     if (read_ni_id(m_in, &ni_id) < 0) return RPC_GARBAGE_ARGS;
     
-    ni_log(rpc, ni, "SELF obj=%d, inst=%d", ni_id.object, ni_id.instance);
+    rpc_log(rpc, "SELF obj=%d, inst=%d", ni_id.object, ni_id.instance);
     
     node = ni_node_find(ni->root, &ni_id, &status, 0);
     xdr_write_long(m_out, status);
@@ -758,7 +742,7 @@ static int proc_parent(struct rpc_t* rpc, struct nidb_t* ni) {
     
     node = ni_node_find(ni->root, &ni_id, &status, 0);
     
-    ni_log(rpc, ni, "PARENT obj=%d, inst=%d", ni_id.object, ni_id.instance);
+    rpc_log(rpc, "PARENT obj=%d, inst=%d", ni_id.object, ni_id.instance);
     
 #if DBG
     char dbg[DBGMAX];
@@ -787,13 +771,13 @@ static int proc_parent(struct rpc_t* rpc, struct nidb_t* ni) {
 }
 
 static int proc_create(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "CREATE unimplemented");
+    rpc_log(rpc, "CREATE unimplemented");
     
     return RPC_PROC_UNAVAIL;
 }
 
 static int proc_destroy(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "DESTROY unimplemented");
+    rpc_log(rpc, "DESTROY unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
@@ -810,7 +794,7 @@ static int proc_read(struct rpc_t* rpc, struct nidb_t* ni) {
     
     node = ni_node_find(ni->root, &ni_id, &status, 0);
     
-    ni_log(rpc, ni, "READ obj=%d, inst=%d", ni_id.object, ni_id.instance);
+    rpc_log(rpc, "READ obj=%d, inst=%d", ni_id.object, ni_id.instance);
     
 #if DBG
     char dbg[DBGMAX];
@@ -834,7 +818,7 @@ static int proc_read(struct rpc_t* rpc, struct nidb_t* ni) {
 }
 
 static int proc_write(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "WRITE unimplemented");
+    rpc_log(rpc, "WRITE unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
@@ -852,7 +836,7 @@ static int proc_children(struct rpc_t* rpc, struct nidb_t* ni) {
     
     node = ni_node_find(ni->root, &ni_id, &status, 0);
     
-    ni_log(rpc, ni, "CHILDREN obj=%d, inst=%d", ni_id.object, ni_id.instance);
+    rpc_log(rpc, "CHILDREN obj=%d, inst=%d", ni_id.object, ni_id.instance);
     
 #if DBG
     char dbg[DBGMAX];
@@ -902,7 +886,7 @@ static int proc_lookup(struct rpc_t* rpc, struct nidb_t* ni) {
     
     node = ni_node_find(ni->root, &ni_id, &status, 0);
     
-    ni_log(rpc, ni, "LOOKUP obj=%d, inst=%d, key='%s', val='%s'", ni_id.object, ni_id.instance, key, val);
+    rpc_log(rpc, "LOOKUP obj=%d, inst=%d, key='%s', val='%s'", ni_id.object, ni_id.instance, key, val);
 
 #if DBG
     char dbg[DBGMAX];
@@ -959,7 +943,7 @@ static int proc_list(struct rpc_t* rpc, struct nidb_t* ni) {
     
     node = ni_node_find(ni->root, &ni_id, &status, 0);
     
-    ni_log(rpc, ni, "LIST obj=%d, inst=%d, name='%s'", ni_id.object, ni_id.instance, name);
+    rpc_log(rpc, "LIST obj=%d, inst=%d, name='%s'", ni_id.object, ni_id.instance, name);
     
 #if DBG
     char dbg[DBGMAX];
@@ -999,13 +983,13 @@ static int proc_list(struct rpc_t* rpc, struct nidb_t* ni) {
 }
 
 static int proc_createprop(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "CREATEPROP unimplemented");
+    rpc_log(rpc, "CREATEPROP unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
 
 static int proc_destroyprop(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "DESTROYPROP unimplemented");
+    rpc_log(rpc, "DESTROYPROP unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
@@ -1027,7 +1011,7 @@ static int proc_readprop(struct rpc_t* rpc, struct nidb_t* ni) {
     
     node = ni_node_find(ni->root, &ni_id, &status, 0);
     
-    ni_log(rpc, ni, "READPROP obj=%d, inst=%d", ni_id.object, ni_id.instance);
+    rpc_log(rpc, "READPROP obj=%d, inst=%d", ni_id.object, ni_id.instance);
     
 #if DBG
     char dbg[DBGMAX];
@@ -1061,13 +1045,13 @@ static int proc_readprop(struct rpc_t* rpc, struct nidb_t* ni) {
 }
 
 static int proc_writeprop(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "WRITEPROP unimplemented");
+    rpc_log(rpc, "WRITEPROP unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
 
 static int proc_renameprop(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "RENAMEPROP unimplemented");
+    rpc_log(rpc, "RENAMEPROP unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
@@ -1085,7 +1069,7 @@ static int proc_listprops(struct rpc_t* rpc, struct nidb_t* ni) {
     
     node = ni_node_find(ni->root, &ni_id, &status, 0);
     
-    ni_log(rpc, ni, "LISTPROPS obj=%d, inst=%d", ni_id.object, ni_id.instance);
+    rpc_log(rpc, "LISTPROPS obj=%d, inst=%d", ni_id.object, ni_id.instance);
     
 #if DBG
     char dbg[DBGMAX];
@@ -1113,19 +1097,19 @@ static int proc_listprops(struct rpc_t* rpc, struct nidb_t* ni) {
 }
 
 static int proc_createname(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "CREATENAME unimplemented");
+    rpc_log(rpc, "CREATENAME unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
 
 static int proc_destroyname(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "DESTROYNAME unimplemented");
+    rpc_log(rpc, "DESTROYNAME unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
 
 static int proc_readname(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "READNAME unimplemented");
+    rpc_log(rpc, "READNAME unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
@@ -1139,37 +1123,37 @@ static int proc_rparent(struct rpc_t* rpc, struct nidb_t* ni) {
     
     xdr_write_long(m_out, NI_NETROOT);
     
-    ni_log(rpc, ni, "RPARENT");
+    rpc_log(rpc, "RPARENT");
     
     return RPC_SUCCESS;
 }
 
 static int proc_listall(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "LISTALL unimplemented");
+    rpc_log(rpc, "LISTALL unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
 
 static int proc_bind(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "BIND unimplemented");
+    rpc_log(rpc, "BIND unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
 
 static int proc_readall(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "READALL unimplemented");
+    rpc_log(rpc, "READALL unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
 
 static int proc_crashed(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "CRASHED unimplemented");
+    rpc_log(rpc, "CRASHED unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
 
 static int proc_resync(struct rpc_t* rpc, struct nidb_t* ni) {
-    ni_log(rpc, ni, "RESYNC unimplemented");
+    rpc_log(rpc, "RESYNC unimplemented");
 
     return RPC_PROC_UNAVAIL;
 }
@@ -1196,7 +1180,7 @@ static int proc_lookupread(struct rpc_t* rpc, struct nidb_t* ni) {
     
     node = ni_node_find(ni->root, &ni_id, &status, 0);
     
-    ni_log(rpc, ni, "LOOKUPREAD obj=%d, inst=%d, key='%s', val='%s'", ni_id.object, ni_id.instance, key, val);
+    rpc_log(rpc, "LOOKUPREAD obj=%d, inst=%d, key='%s', val='%s'", ni_id.object, ni_id.instance, key, val);
     
 #if DBG
     char dbg[DBGMAX];
