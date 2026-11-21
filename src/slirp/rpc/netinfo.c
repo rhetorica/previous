@@ -30,7 +30,6 @@
 #include "ctl.h"
 
 #include "configuration.h"
-#include "log.h"
 
 
 #define DBG 1
