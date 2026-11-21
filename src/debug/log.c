@@ -96,7 +96,7 @@ FILE *TraceFile = NULL;
 /* SDL GUI Alerts can show 4*50 chars at max, and much longer
  * console messages are not very readable either, just slow
  */
-#define MAX_MSG_LEN 256
+#define MAX_DIAG_MSG_LEN 256
 #define REPEAT_LIMIT_INIT 8
 
 /* FILE* for output stream, message line repeat suppression limit,
@@ -108,7 +108,7 @@ static struct {
 	FILE *fp;
 	int limit;
 	int count;
-	char prev[MAX_MSG_LEN];
+	char prev[MAX_DIAG_MSG_LEN];
 } MsgState;
 
 static FILE *hLogFile = NULL;
@@ -292,34 +292,6 @@ void Log_ToggleMsgRepeat(void)
 	Log_ResetMsgRepeat();
 }
 
-/**
- * Add a new-line if it's missing. 'end' points to place
- * where it should be. It's caller responsibility to make
- * sure buffer has space for 1 additional character.
- */
-static int addMissingNewline(char *end)
-{
-	if (end[0] != '\n')
-	{
-		end[1] = '\n';
-		end[2] = '\0';
-		return 1;
-	}
-	return 0;
-}
-
-/**
- * Replace the end of the string with dots to indicate
- * that the string was too long to beprinted to the log
- * file. The caller has to make sure that the buffer has space for 7 additional characters.
- */
-static void addOverflowDots(char *end)
-{
-	end[0] = '[';
-	end[1] = end[2] = end[3] = '.';
-	end[4] = ']';
-	end[5] = '\n';
-}
 
 /*-----------------------------------------------------------------------*/
 /**
@@ -327,34 +299,37 @@ static void addOverflowDots(char *end)
  */
 static void Log_VPrintf(const char *psFormat, va_list args)
 {
-	char msg[MAX_MSG_LEN];
+	char msg[MAX_DIAG_MSG_LEN];
 	int count, len = sizeof(msg);
 
 	assert(len > 7);
 
 	count = vsnprintf(msg, len, psFormat, args);
 
-	if (count <= 0)
+	if (count > 0)
 	{
-		if (count < 0)
+		/* buffer was too small for message with newline? */
+		if (count > len - 1 || (count == len - 1 && msg[count - 1] != '\n'))
 		{
-			fprintf(stderr, "Error while formatting log message\n");
+			count = len - 1;
+			/* replace end of message with dots to indicate truncation */
+			memcpy(msg + count - 6, "[...]\n", 6);
 		}
-		return;
+		else if (msg[count - 1] != '\n')
+		{
+			/* add missing newline character to end of message */
+			msg[count++] = '\n';
+		}
+		/* write message to log file and check for success */
+		if (fwrite(msg, 1, count, hLogFile) != (size_t)count)
+		{
+			fprintf(stderr, "Error while writing log message\n");
+		}
 	}
-	
-	/* buffer too small for message+newline? */
-	if (count > len - 1 || (count == len - 1 && msg[count - 1] != '\n'))
+	else if (count < 0)
 	{
-		count = len - 1;
-		addOverflowDots(msg + count - 6);
+		fprintf(stderr, "Error while formatting log message\n");
 	}
-	else
-	{
-		count += addMissingNewline(msg + count - 1);
-	}
-	
-	fwrite(msg, 1, count, hLogFile);
 }
 
 /**
@@ -391,7 +366,7 @@ void Log_AlertDlg(LOGTYPE nType, const char *psFormat, ...)
 	/* Show alert dialog box: */
 	if (nType <= AlertDlgLogLevel)
 	{
-		char buf[MAX_MSG_LEN];
+		char buf[MAX_DIAG_MSG_LEN];
 		va_start(argptr, psFormat);
 		vsnprintf(buf, sizeof(buf), psFormat, argptr);
 		va_end(argptr);
@@ -436,7 +411,7 @@ void Log_PrintData(LOGTYPE nType, const uint8_t* buf, size_t size)
 				}
 			}
 		}
-		fprintf(stderr, "Error while writing log message\n");
+		fprintf(stderr, "Error while logging data\n");
 	}
 }
 

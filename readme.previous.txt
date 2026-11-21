@@ -491,6 +491,7 @@ Previous v4.5:
   > Fixes bug that made it possible to select invalid SCSI targets.
 
 Previous v4.6 (unreleased):
+  > Adds support for changing log level by modifying the configuration file.
   > Improves Ethernet controller and DMA emulation to pass diagnostic tests.
 
 
