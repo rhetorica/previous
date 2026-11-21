@@ -117,7 +117,6 @@ static FILE *hLogFile = NULL;
 static LOGTYPE TextLogLevel;
 static LOGTYPE AlertDlgLogLevel;
 
-/*-----------------------------------------------------------------------*/
 /**
  * Set default files to stderr (used at the very start, before parsing options)
  */
@@ -188,7 +187,6 @@ void Log_UnInit(void)
 }
 
 
-/*-----------------------------------------------------------------------*/
 /**
  * Return log file if log level matches
  */
@@ -198,6 +196,7 @@ FILE* Log_GetFile(LOGTYPE nType) {
 	}
 	return NULL;
 }
+
 
 /*-----------------------------------------------------------------------
  * log/trace message repeat suppression handling
@@ -258,7 +257,8 @@ static void addMsgRepeat(FILE *fp, const char *line)
 }
 
 /**
- * Output pending messages repeat info and reset repeat info.
+ * Init message repeat buffer (if needed), output pending messages
+ * repeat info and reset repeat info.
  */
 void Log_ResetMsgRepeat(void)
 {
@@ -292,66 +292,83 @@ void Log_ToggleMsgRepeat(void)
 	Log_ResetMsgRepeat();
 }
 
-/*-----------------------------------------------------------------------*/
 /**
- * Add log prefix to given string and return its lenght
+ * Add a new-line if it's missing. 'end' points to place
+ * where it should be. It's caller responsibility to make
+ * sure buffer has space for 1 additional character.
  */
-static int Log_AddPrefix(char *msg, int len, LOGTYPE idx)
+static int addMissingNewline(char *end)
 {
-#if 0
-	static const char* prefix[] = LOG_NAMES;
-
-	assert(idx >= 0 && idx < ARRAY_SIZE(prefix));
-	return snprintf(msg, len, "%s: ", prefix[idx]);
-#else
-	return 0;
-#endif
-}
-
-/**
- * Add a new-line if it's missing. 'msg' points to place
- * where it should be, and size is buffer size.
- */
-static void addMissingNewline(char *msg, int size)
-{
-	assert(size > 2);
-	if (size > 2 && msg[0] != '\n')
+	if (end[0] != '\n')
 	{
-		msg[1] = '\n';
-		msg[2] = '\0';
+		end[1] = '\n';
+		end[2] = '\0';
+		return 1;
 	}
+	return 0;
 }
 
+/**
+ * Replace the end of the string with dots to indicate
+ * that the string was too long to beprinted to the log
+ * file. The caller has to make sure that the buffer has space for 7 additional characters.
+ */
+static void addOverflowDots(char *end)
+{
+	end[0] = '[';
+	end[1] = end[2] = end[3] = '.';
+	end[4] = ']';
+	end[5] = '\n';
+}
 
 /*-----------------------------------------------------------------------*/
+/**
+ * Output string to log file, arguments as a va_list
+ */
+static void Log_VPrintf(const char *psFormat, va_list args)
+{
+	char msg[MAX_MSG_LEN];
+	int count, len = sizeof(msg);
+
+	assert(len > 7);
+
+	count = vsnprintf(msg, len, psFormat, args);
+
+	if (count <= 0)
+	{
+		if (count < 0)
+		{
+			fprintf(stderr, "Error while formatting log message\n");
+		}
+		return;
+	}
+	
+	/* buffer too small for message+newline? */
+	if (count > len - 1 || (count == len - 1 && msg[count - 1] != '\n'))
+	{
+		count = len - 1;
+		addOverflowDots(msg + count - 6);
+	}
+	else
+	{
+		count += addMissingNewline(msg + count - 1);
+	}
+	
+	fwrite(msg, 1, count, hLogFile);
+}
+
 /**
  * Output string to log file
  */
-void Log_PrintfInt(LOGTYPE nType, const char *psFormat, ...)
+void Log_Printf(LOGTYPE nType, const char *psFormat, ...)
 {
-	if (!(hLogFile && nType <= TextLogLevel))
-		return;
-
-	char line[sizeof(MsgState.prev)];
-	int count, len = sizeof(line);
-	char *msg = line;
-
-	count = Log_AddPrefix(line, len, nType);
-	msg += count;
-	len -= count;
-
-	va_list argptr;
-	va_start(argptr, psFormat);
-	count = vsnprintf(msg, len, psFormat, argptr);
-	va_end(argptr);
-	msg += count;
-	len -= count;
-
-	addMissingNewline(msg-1, len+1);
-	if (MsgState.limit)
-		addMsgRepeat(hLogFile, line);
-	else
-		fputs(line, hLogFile);
+	if (hLogFile && nType <= TextLogLevel)
+	{
+		va_list argptr;
+		va_start(argptr, psFormat);
+		Log_VPrintf(psFormat, argptr);
+		va_end(argptr);
+	}
 }
 
 
@@ -366,25 +383,9 @@ void Log_AlertDlg(LOGTYPE nType, const char *psFormat, ...)
 	/* Output to log file: */
 	if (hLogFile && nType <= TextLogLevel)
 	{
-		char line[sizeof(MsgState.prev)];
-		int count, len = sizeof(line);
-		char *msg = line;
-
-		count = Log_AddPrefix(line, len, nType);
-		msg += count;
-		len -= count;
-
 		va_start(argptr, psFormat);
-		count = vsnprintf(msg, len, psFormat, argptr);
+		Log_VPrintf(psFormat, argptr);
 		va_end(argptr);
-		msg += count;
-		len -= count;
-
-		addMissingNewline(msg-1, len+1);
-		if (MsgState.limit)
-			addMsgRepeat(hLogFile, line);
-		else
-			fputs(line, hLogFile);
 	}
 
 	/* Show alert dialog box: */
@@ -395,6 +396,47 @@ void Log_AlertDlg(LOGTYPE nType, const char *psFormat, ...)
 		vsnprintf(buf, sizeof(buf), psFormat, argptr);
 		va_end(argptr);
 		DlgAlert_Notice(buf);
+	}
+}
+
+
+/*-----------------------------------------------------------------------*/
+/**
+ * Print up to 64 KB of data as hexadecimal numbers in blocks of 16 bytes
+ */
+static const char dec2hex[16] =
+{ 
+	'0', '1', '2', '3', '4', '5', '6', '7', 
+	'8', '9', 'a', 'b', 'c', 'd', 'e', 'f'
+};
+
+void Log_PrintData(LOGTYPE nType, const uint8_t* buf, size_t size)
+{
+	if (hLogFile && nType <= TextLogLevel)
+	{
+		if (buf && size > 0 && size <= 64 * 1024)
+		{
+			size_t len = size * 3;
+			char* str = malloc(len);
+			if (str)
+			{
+				char* p = str;
+				size_t i = 0;
+				while (i < size)
+				{
+					uint8_t val = buf[i++];
+					*p++ = dec2hex[val >> 4];
+					*p++ = dec2hex[val & 15];
+					*p++ = ((i % 16) && (i != size)) ? ' ' : '\n';
+				}
+				size = fwrite(str, 1, len, hLogFile);
+				free(str);
+				if (size == len) {
+					return;
+				}
+			}
+		}
+		fprintf(stderr, "Error while writing log message\n");
 	}
 }
 

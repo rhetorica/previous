@@ -37,7 +37,6 @@
 #include "dns.h"
 
 #include "configuration.h"
-#include "log.h"
 
 
 #define DBG 0
@@ -117,11 +116,21 @@ static void rpc_read_auth(struct rpc_t* rpc) {
         rpc_print("UNIX UID:    %d\n", auth->uid);
         rpc_print("UNIX GID:    %d\n", auth->gid);
         rpc_print("UNIX LEN:    %d\n", auth->len);
-        rpc_print("UNIX GIDS:   [");
-        for (i = 0; i < auth->len; i++) {
-            rpc_print("%d%s", auth->gids[i], i == auth->len - 1 ? "" : ", ");
+        if (auth->len > 0) {
+            char list[32*NUM_GROUPS] = { 0 };
+            char* pos = list;
+            int size = sizeof(list);
+            for (i = 0; i < auth->len && i < NUM_GROUPS; i++) {
+                int count = snprintf(pos, size, "%d%s", auth->gids[i], i == auth->len - 1 ? "" : ", ");
+                if (count < 0 || count >= size) {
+                    list[0] = '\0';
+                    break;
+                }
+                pos += count;
+                size -= count;
+            }
+            rpc_print("UNIX GIDS:   [%s]\n", list);
         }
-        rpc_print("]\n");
 #endif
         vfs_set_process_uid_gid(rpc->ft->vfs, auth->uid, auth->gid);
     } else {
@@ -154,10 +163,7 @@ static void rpc_input(struct csocket_t* cs) {
     
 #if DBG
     rpc_print("RPC LEN = %d, DATA:\n", m_in->size);
-    for (int i = 0; i < m_in->size; i++) {
-        rpc_print("%02x ", m_in->data[i]);
-    }
-    rpc_print("\n");
+    rpc_print_buf(m_in->data, m_in->size);
 #endif
     
     rpc->xid = xdr_read_long(m_in);
@@ -225,10 +231,7 @@ static void rpc_input(struct csocket_t* cs) {
         }
 #if DBG
         rpc_print("RPC OUT = %d, DATA:\n", m_out->size);
-        for (int i = 0; i < m_out->size; i++) {
-            rpc_print("%02x ", (m_out->data - m_out->size)[i]);
-        }
-        rpc_print("\n");
+        rpc_print_buf(m_out->data - m_out->size, m_out->size);
 #endif
         csocket_send(cs);
     } else { /* Do not reply if message type is not CALL */
@@ -714,26 +717,46 @@ const char* rpc_ip_str(char* buf, uint32_t addr, int count, size_t maxsize) {
     return buf;
 }
 
+#ifdef RPCLOG
 void rpc_log(struct rpc_t* rpc, const char* format, ...) {
     if (rpc->log) {
-        FILE* log = Log_GetFile(LOG_INFO);
-        if (log) {
-            va_list vargs;
-            va_start(vargs, format);
-            fprintf(log, "[%s:RPC:%s:%d] ", rpc->hostname, rpc->name, rpc->proc);
-            vfprintf(log, format, vargs);
-            fprintf(log, "\n");
-            va_end(vargs);
-        }
+        va_list vargs;
+        va_start(vargs, format);
+        printf("[%s:RPC:%s:%d] ", rpc->hostname, rpc->name, rpc->proc);
+        vprintf(format, vargs);
+        printf("\n");
+        va_end(vargs);
     }
 }
 
 void rpc_print(const char* format, ...) {
-    FILE* log = Log_GetFile(LOG_INFO);
-    if (log) {
-        va_list vargs;
-        va_start(vargs, format);
-        vfprintf(log, format, vargs);
-        va_end(vargs);
+    va_list vargs;
+    va_start(vargs, format);
+    vprintf(format, vargs);
+    va_end(vargs);
+}
+
+static const char dec2hex[16] = { 
+    '0', '1', '2', '3', '4', '5', '6', '7', 
+    '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'
+};
+
+void rpc_print_buf(uint8_t* buf, size_t size) {
+    if (buf && size > 0 && size < 64 * 1024) {
+        size_t len = size * 3;
+        char* str = malloc(len);
+        if (str) {
+            char* p = str;
+            size_t i = 0;
+            while (i < size) {
+                uint8_t val = buf[i++];
+                *p++ = dec2hex[val >> 4];
+                *p++ = dec2hex[val & 15];
+                *p++ = ((i % 16) && (i != size)) ? ' ' : '\n';
+            }
+            fwrite(str, 1, len, stdout);
+            free(str);
+        }
     }
 }
+#endif
