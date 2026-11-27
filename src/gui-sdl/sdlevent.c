@@ -307,7 +307,7 @@ void GuiEvent_EventHandler(void) {
 				switch(event.window.event) {
 					case SDL_WINDOWEVENT_CLOSE:
 						SDL_FlushEvent(SDL_QUIT); /* Remove quit event if pending */
-						Main_RequestQuit(true);
+						Main_RequestQuit(true, QUIT_OK);
 						break;
 					case SDL_WINDOWEVENT_RESIZED:
 						Screen_SizeChanged();
@@ -326,7 +326,7 @@ void GuiEvent_EventHandler(void) {
 				continue;
 
 			case SDL_QUIT:
-				Main_RequestQuit(true);
+				Main_RequestQuit(true, QUIT_OK);
 				break;
 
 			case SDL_MOUSEMOTION:               /* Read/Update internal mouse position */

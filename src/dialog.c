@@ -58,7 +58,8 @@ bool Dialog_DoProperty(void)
 
 	/* Check if reset is required and ask user if he really wants to continue then */
 	if (bOKDialog && !bForceReset
-	    && Change_DoNeedReset(&current, &ConfigureParams)) {
+	    && Change_DoNeedReset(&current, &ConfigureParams)
+	    && ConfigureParams.Log.nAlertDlgLogLevel > LOG_FATAL) {
 		bOKDialog = DlgAlert_Query("The emulated system must be "
 		                           "reset to apply these changes. "
 		                           "Apply changes now and reset "
@@ -66,7 +67,7 @@ bool Dialog_DoProperty(void)
 	}
 
 	if (bQuitProgram)
-		Main_RequestQuit(true);
+		Main_RequestQuit(true, QUIT_OK);
 
 	/* Copy details to configuration */
 	if (bOKDialog) {
@@ -76,7 +77,7 @@ bool Dialog_DoProperty(void)
 	}
 
 	if (bQuitProgram)
-		Main_RequestQuit(false);
+		Main_RequestQuit(false, QUIT_OK);
 
 	if (bWasActive)
 		Main_UnPauseEmulation();
