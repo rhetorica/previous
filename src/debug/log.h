@@ -46,6 +46,7 @@ extern "C" {
 #define DEFAULT_EXCEPTIONS (EXCEPT_BUS|EXCEPT_ADDRESS|EXCEPT_DSP)
 
 extern int ExceptionDebugMask;
+extern const char* Log_CheckExceptionDebugMask(const char *FlagsStr);
 extern const char* Log_SetExceptionDebugMask(const char *OptionsStr);
 
 
@@ -85,6 +86,7 @@ extern void Log_AlertDlg(LOGTYPE nType, const char *psFormat, ...)
 	__attribute__ ((format (printf, 2, 3)));
 extern void Log_PrintData(LOGTYPE nType, const uint8_t* buf, size_t size);
 extern LOGTYPE Log_ParseOptions(const char *OptionStr);
+extern const char* Log_CheckTraceOptions(const char *FlagsStr);
 extern const char* Log_SetTraceOptions(const char *OptionsStr);
 extern char *Log_MatchTrace(const char *text, int state);
 extern void Log_ToggleMsgRepeat(void);

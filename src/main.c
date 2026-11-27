@@ -100,6 +100,17 @@ static const report_t reports[] = {
 	{"ND",    nd_reports},
 	{"Host",  Timing_Report},
 };
+
+static void Main_Report(uint64_t rt, uint64_t vt) {
+	int i;
+	fprintf(stderr, "[reports]");
+	for (i = 0; i < ARRAY_SIZE(reports); i++) {
+		const char* msg = reports[i].report(rt, vt);
+		if (msg[0]) fprintf(stderr, " %s:%s", reports[i].label, msg);
+	}
+	fprintf(stderr, "\n");
+	fflush(stderr);
+}
 #endif
 
 /*-----------------------------------------------------------------------*/
@@ -226,18 +237,11 @@ void Main_EventHandler(void) {
 		} while(!bEmulationActive);
 	}
 #endif
-	if (++statusBarUpdate > 400) {
-		uint64_t vt;
-		uint64_t rt;
+	if (++statusBarUpdate >= 400) { /* every 2 seconds */
+		uint64_t rt, vt;
 		Timing_GetTimes(&rt, &vt);
 #if ENABLE_TESTING
-		fprintf(stderr, "[reports]");
-		for(int i = 0; i < ARRAY_SIZE(reports); i++) {
-			const char* msg = reports[i].report(rt, vt);
-			if(msg[0]) fprintf(stderr, " %s:%s", reports[i].label, msg);
-		}
-		fprintf(stderr, "\n");
-		fflush(stderr);
+		Main_Report(rt, vt);
 #endif
 		Main_Speed(rt, vt);
 		Statusbar_UpdateInfo();
