@@ -429,7 +429,7 @@ static int DebugUI_QuitEmu(int nArgc, char *psArgv[])
 	if (nArgc > 2)
 		return DebugUI_PrintCmdHelp(psArgv[0]);
 
-	Main_RequestQuit(false);
+	Main_RequestQuit(false, QUIT_OK);
 	return DEBUGGER_END;
 }
 

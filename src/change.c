@@ -375,7 +375,8 @@ static bool Change_Options(int argc, const char *argv[])
 	ConfigureParams.Screen.bFullScreen = bInFullScreen;
 
 	/* Check if reset is required and ask user if he really wants to continue */
-	if (Change_DoNeedReset(&current, &ConfigureParams)) {
+	if (bOK && Change_DoNeedReset(&current, &ConfigureParams)
+	    && current.Log.nAlertDlgLogLevel > LOG_FATAL) {
 		bOK = DlgAlert_Query("The emulated system must be "
 				     "reset to apply these changes. "
 				     "Apply changes now and reset "

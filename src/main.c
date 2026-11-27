@@ -52,6 +52,8 @@ static thread_t*    nextThread;
 static semaphore_t* pauseFlag;
 #endif
 
+static int    nQuitValue;          /* Exit value */
+
 typedef const char* (*report_func)(uint64_t realTime, uint64_t hostTime);
 
 typedef struct {
@@ -171,7 +173,7 @@ void Main_HaltDialog(void) {
 	Main_PauseEmulation(true);
 	Log_Printf(LOG_WARN, "Fatal error: CPU halted!");
 	if (!DlgAlert_Query("Fatal error: CPU halted!\n\nPress OK to restart CPU or cancel to quit.")) {
-		Main_RequestQuit(false);
+		Main_RequestQuit(false, QUIT_CPU_HALT);
 	}
 	Main_UnPauseEmulation();
 }
@@ -185,19 +187,22 @@ void Main_Halt(void) {
 
 /*-----------------------------------------------------------------------*/
 /**
- * Optionally ask user whether to quit and set bQuitProgram accordingly
+ * Optionally ask user whether to quit and set bQuitProgram accordingly.
+ * Set the exit value if quitting.
  */
-void Main_RequestQuit(bool confirm) {
+void Main_RequestQuit(bool confirm, int exitval) {
 	bool bWasActive;
 
 	if (confirm) {
 		bWasActive = Main_PauseEmulation(true);
+		nQuitValue = QUIT_OK;
 		bQuitProgram = false;	/* if set true, dialog exits */
 		bQuitProgram = DlgAlert_Query("All unsaved data will be lost.\nDo you really want to quit?");
 		if (bWasActive) {
 			Main_UnPauseEmulation();
 		}
 	} else {
+		nQuitValue = exitval;
 		bQuitProgram = true;
 	}
 
@@ -491,6 +496,9 @@ int main(int argc, char *argv[])
 	/* Set signal handlers */
 	Main_SetSignalHandlers();
 
+	/* Logs default to stderr at start */
+	Log_Default();
+
 	/* Initialize directory strings */
 	Paths_Init(argv[0]);
 
@@ -525,5 +533,5 @@ int main(int argc, char *argv[])
 	/* Un-init emulation system */
 	Main_UnInit();
 
-	return 0;
+	return nQuitValue;
 }

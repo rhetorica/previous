@@ -61,16 +61,20 @@ extern "C" {
 #define SIZE_WORD  2
 #define SIZE_LONG  4
 
+/* Process exit values */
+#define QUIT_OK            0
+#define QUIT_ERROR         1    /* Bad command line arguments */
+#define QUIT_CPU_HALT      3    /* CPU was halted */
 
 extern volatile bool bQuitProgram;
 extern volatile bool bEmulationActive;
 
 extern bool Main_PauseEmulation(bool visualize);
 extern bool Main_UnPauseEmulation(void);
+extern void Main_EventHandler(void);
 extern void Main_Halt(void);
 extern void Main_HaltDialog(void);
-extern void Main_RequestQuit(bool confirm);
-extern void Main_EventHandler(void);
+extern void Main_RequestQuit(bool confirm, int exitval);
 extern void Main_ErrorExit(const char *msg1, const char *msg2, int errval);
 extern void Main_SpeedReset(void);
 extern const char* Main_SpeedMsg(void);
