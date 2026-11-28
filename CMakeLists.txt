@@ -149,11 +149,13 @@ endif(DETECTED_LFS_CFLAGS)
 # ###########################
 
 check_include_files(byteswap.h HAVE_BYTESWAP_H)
+check_include_files(termios.h HAVE_TERMIOS_H)
 check_include_files(strings.h HAVE_STRINGS_H)
 check_include_files(sys/time.h HAVE_SYS_TIME_H)
 check_include_files(sys/xattr.h HAVE_SYS_XATTR_H)
 check_include_files(arpa/inet.h HAVE_ARPA_INET_H)
 check_include_files(netinet/in.h HAVE_NETINET_IN_H)
+check_include_files("sys/socket.h;sys/un.h" HAVE_UNIX_DOMAIN_SOCKETS)
 
 # #############################
 # Check for optional functions:

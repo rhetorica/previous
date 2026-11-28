@@ -27,6 +27,7 @@ const char Main_fileid[] = "Previous main.c";
 #include "reset.h"
 #include "screen.h"
 #include "snd.h"
+#include "scc.h"
 #include "ethernet.h"
 #include "printer.h"
 #include "statusbar.h"
@@ -375,6 +376,7 @@ static void Main_UnInit(void) {
 	host_thread_wait(nextThread);
 	host_semaphore_destroy(pauseFlag);
 #endif
+	SCC_Host_UnInit();
 	Sound_Pause(true);
 	Printer_UnInit();
 	Ethernet_UnInit();

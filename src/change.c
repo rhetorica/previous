@@ -30,6 +30,7 @@ const char Change_fileid[] = "Previous change.c";
 #include "ethernet.h"
 #include "snd.h"
 #include "tablet.h"
+#include "scc.h"
 #include "keymap.h"
 
 #define DEBUG 0
@@ -162,7 +163,8 @@ bool Change_DoNeedReset(CNF_PARAMS *current, CNF_PARAMS *changed)
 		(current->Boot.bLoopPot != changed->Boot.bLoopPot) ||
 		(current->Boot.bVerbose != changed->Boot.bVerbose) ||
 		(current->Boot.bExtendedPot != changed->Boot.bExtendedPot) ||
-		(current->Boot.bVisible != changed->Boot.bVisible)) {
+		(current->Boot.bVisible != changed->Boot.bVisible) ||
+		(current->Boot.bSerialConsole != changed->Boot.bSerialConsole)) {
 		Dprintf("boot options reset\n");
 		return true;
 	}
@@ -239,6 +241,7 @@ void Change_CopyChangedParamsToConfiguration(CNF_PARAMS *current, CNF_PARAMS *ch
 	bool bReInitTablet = false;
 	bool bReInitEnetEmu = false;
 	bool bReInitSoundEmu = false;
+	bool bReInitSerialEmu = false;
 	bool bScreenModeChange = false;
 
 	Dprintf("Changes for:\n");
@@ -278,6 +281,15 @@ void Change_CopyChangedParamsToConfiguration(CNF_PARAMS *current, CNF_PARAMS *ch
 		if (current->Sound.bEnableSound != changed->Sound.bEnableSound ||
 			current->Sound.bEnableMicrophone != changed->Sound.bEnableMicrophone) {
 			bReInitSoundEmu = true;
+		}
+
+		/* Do we need to change Serial configuration? */
+		for (i = 0; i < SCC_MAX_CHANNELS; i++) {
+			if (current->Serial.channel[i].bEnabled != changed->Serial.channel[i].bEnabled ||
+				strcmp(current->Serial.channel[i].szInputName, changed->Serial.channel[i].szInputName) ||
+				strcmp(current->Serial.channel[i].szOutputName, changed->Serial.channel[i].szOutputName)) {
+				bReInitSerialEmu = true;
+			}
 		}
 
 		/* Do we need to change Screen configuration? */
@@ -325,6 +337,12 @@ void Change_CopyChangedParamsToConfiguration(CNF_PARAMS *current, CNF_PARAMS *ch
 	if (bReInitTablet) {
 		Dprintf("- Tablet\n");
 		Tablet_Reset();
+	}
+
+	/* Re-init Serial? */
+	if (bReInitSerialEmu) {
+		Dprintf("- Serial\n");
+		SCC_Host_Reset();
 	}
 
 	/* Force things associated with screen change */

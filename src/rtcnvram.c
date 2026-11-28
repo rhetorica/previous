@@ -959,6 +959,9 @@ void nvram_init(void) {
     
     /* Build configuration bytes */
     config = 0x94000000; /* reset = 9, allow eject = 1 */
+    if (ConfigureParams.Boot.bSerialConsole) {
+        config |= 0x08000000; /* alt cons */
+    }
     config |= 0x3D<<14; /* brightness */
     
     rtc.ram[0] = config>>24;
@@ -990,6 +993,10 @@ void nvram_init(void) {
             break;
             
         default: break;
+    }
+    if (ConfigureParams.Boot.nBootDevice != BOOT_ROM && ConfigureParams.Boot.bSerialConsole) {
+        rtc.ram[20] = '-';
+        rtc.ram[21] = 's'; /* single user mode */
     }
     
     /* Copy ethernet address from ROM to RTC RAM */
@@ -1042,7 +1049,7 @@ void nvram_init(void) {
     rtc.ram[14] = 0x00;
     if (ConfigureParams.Boot.bEnableDRAMTest)
         rtc.ram[14] |= TEST_DRAM_POT;
-    if (ConfigureParams.Boot.bEnablePot)
+    if (ConfigureParams.Boot.bEnablePot && !ConfigureParams.Boot.bSerialConsole)
         rtc.ram[14] |= POT_ON;
     if (ConfigureParams.Boot.bEnableSoundTest)
         rtc.ram[14] |= TEST_MONITOR_POT;
