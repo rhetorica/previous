@@ -110,15 +110,15 @@ static SGOBJ advanceddlg[] =
 
 
 /* Variable objects */
-SGOBJ disable_128mb_opt = { SGTEXT, 0, 0, 19,14, 0,1, "" };
-SGOBJ enable_128mb_opt = { SGRADIOBUT, SG_EXIT, 0, 19,14, 8,1, "128 MB" };
-SGOBJ disable_64mb_opt = { SGTEXT, 0, 0, 19,12, 0,1, "" };
-SGOBJ enable_64mb_opt = { SGRADIOBUT, SG_EXIT, 0, 19,12, 7,1, "64 MB" };
-SGOBJ disable_40mhz_opt = { SGTEXT, 0, 0, 4,14, 0,1, "" };
-SGOBJ enable_40mhz_opt = { SGRADIOBUT, 0, 0, 4,14, 8,1, "40 MHz" };
+static const SGOBJ disable_128mb_opt = { SGTEXT, 0, 0, 19,14, 0,1, "" };
+static const SGOBJ enable_128mb_opt = { SGRADIOBUT, SG_EXIT, 0, 19,14, 8,1, "128 MB" };
+static const SGOBJ disable_64mb_opt = { SGTEXT, 0, 0, 19,12, 0,1, "" };
+static const SGOBJ enable_64mb_opt = { SGRADIOBUT, SG_EXIT, 0, 19,12, 7,1, "64 MB" };
+static const SGOBJ disable_40mhz_opt = { SGTEXT, 0, 0, 4,14, 0,1, "" };
+static const SGOBJ enable_40mhz_opt = { SGRADIOBUT, 0, 0, 4,14, 8,1, "40 MHz" };
 
 /* Default configuration constants */
-int defmemsize[9][4] = {
+static const int defmemsize[9][4] = {
 	{ 4, 4, 0, 0},  /*  8 MB for monochrome non-turbo */
 	{ 8, 0, 0, 0},  /*  8 MB for turbo and non-turbo color */
 	{16, 0, 0, 0},  /* 16 MB for monochrome non-turbo */
@@ -129,13 +129,13 @@ int defmemsize[9][4] = {
 	{32,32, 0, 0},  /* 64 MB for turbo */
 	{32,32,32,32}   /* 128 MB for turbo */
 };
-int defmemsizecount=0; /* Compare defsizes up to this value */
+static int defmemsizecount=0; /* Compare defsizes up to this value */
 
 /*-----------------------------------------------------------------------*/
 /**
  * Draw the memory options.
  */
-static void Dialog_AdvancedDlg_MemDraw(void) {
+static void DlgAdvanced_DrawMemory(void) {
 	int i;
 	int memsum, memsize;
 
@@ -213,7 +213,7 @@ static void Dialog_AdvancedDlg_MemDraw(void) {
 /**
   * Show and process the "Advanced" dialog.
   */
-void Dialog_AdvancedDlg(void) {
+void SDLGui_AdvancedDlg(void) {
 
  	int i;
 	int but;
@@ -293,7 +293,7 @@ void Dialog_AdvancedDlg(void) {
 		advanceddlg[DLGADV_80NS].txt = "80 ns";
 		advanceddlg[DLGADV_60NS].txt = "60 ns";
 	}
-	Dialog_AdvancedDlg_MemDraw();
+	DlgAdvanced_DrawMemory();
 
 	advanceddlg[DLGADV_DSPNONE].state &= ~SG_SELECTED;
 	advanceddlg[DLGADV_DSP56001].state &= ~SG_SELECTED;
@@ -415,8 +415,8 @@ void Dialog_AdvancedDlg(void) {
 				advanceddlg[DLGADV_CUSTOM].txt = "Customise";
 				break;
 			case DLGADV_CUSTOM:
-				Dialog_MemAdvancedDlg(ConfigureParams.Memory.nMemoryBankSize);
-				Dialog_AdvancedDlg_MemDraw();
+				SDLGui_MemoryDlg(ConfigureParams.Memory.nMemoryBankSize);
+				DlgAdvanced_DrawMemory();
 				break;
 			case DLGADV_DSPNONE:
 				if (advanceddlg[DLGADV_DSPNONE].state & SG_SELECTED) {

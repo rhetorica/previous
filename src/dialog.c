@@ -19,6 +19,10 @@ const char Dialog_fileid[] = "Previous dialog.c";
 #include "filename.h"
 
 
+/* This enables operation without user interaction */
+bool bSuppressDialogs;
+
+
 /*-----------------------------------------------------------------------*/
 /**
  * Open Property sheet Options dialog.
@@ -51,7 +55,7 @@ bool Dialog_DoProperty(void)
 	/* Copy details (this is so can restore if 'Cancel' dialog) */
 	current = ConfigureParams;
 	ConfigureParams.Screen.bFullScreen = bInFullScreen;
-	bOKDialog = Dialog_MainDlg(&bForceReset, &bLoadedSnapshot);
+	bOKDialog = DlgMain_Main(&bForceReset, &bLoadedSnapshot);
 
 	/* If a memory snapshot has been loaded, no further changes are required */
 	if (bLoadedSnapshot)
@@ -91,9 +95,24 @@ bool Dialog_DoProperty(void)
 
 /**
  * Wrappers for GUI dialogs. If dialogs must be suppressed, do not request user 
- * input and exit with QUIT_MISSING_FILE.
+ * input. Skip notices and log their content. Automatically cancel queries and
+ * also log their content. Exit missing file dialogs with QUIT_MISSING_FILE.
  */
-bool bSuppressDialogs;
+void Dialog_Notice(const char* text) {
+	if (bSuppressDialogs) {
+		Log_Printf(LOG_INFO, "Notice: %s\n", text);
+	} else {
+		DlgAlert_Notice(text);
+	}
+}
+
+bool Dialog_Query(const char* text) {
+	if (bSuppressDialogs) {
+		Log_Printf(LOG_INFO, "Query canceled: %s\n", text);
+		return false;
+	}
+	return DlgAlert_Query(text);
+}
 
 static void Dialog_MissingRom(const char *type, char *imgname, const char *defname, bool *enabled) {
 	if (bSuppressDialogs) {

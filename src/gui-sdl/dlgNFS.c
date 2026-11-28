@@ -33,7 +33,7 @@ static SGOBJ nfsdlg[] =
 {
 	{ SGBOX, 0, 0, 0,0, 54,33, NULL },
 	{ SGTEXT, 0, 0, 16,1, 22,1, "NFS shared directories" },
-
+	
 	{ SGBOX, 0, 0, 2,3, 50,5, NULL },
 	{ SGTEXT, 0, 0, 3,4, 12,1, "NFS Share 0:" },
 	{ SGTEXT, 0, 0, 16,4, 3,1, "nfs" },
@@ -51,15 +51,15 @@ static SGOBJ nfsdlg[] =
 	{ SGEDITFIELD, 0, 0, 16,16, 23,1, NULL },
 	{ SGBUTTON, 0, 0, 43,16, 8,1, "Select" },
 	{ SGTEXT, 0, 0, 3,18, 48,1, NULL },
-
+	
 	{ SGBOX, 0, 0, 2,21, 50,5, NULL },
 	{ SGTEXT, 0, 0, 3,22, 12,1, "NFS Share 3:" },
 	{ SGEDITFIELD, 0, 0, 16,22, 23,1, NULL },
 	{ SGBUTTON, 0, 0, 43,22, 8,1, "Select" },
 	{ SGTEXT, 0, 0, 3,24, 48,1, NULL },
-
+	
 	{ SGTEXT, 0, 0, 5,27, 44,1, "Note: The first NFS share cannot be renamed." },
-
+	
 	{ SGBUTTON, SG_DEFAULT, 0, 16,30, 21,1, "Back to main menu" },
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
 };
@@ -68,20 +68,20 @@ static SGOBJ nfsdlg[] =
 /**
  * Show and process the NFS dialog.
  */
-void DlgNFS(void)
+void SDLGui_NfsDlg(void)
 {
 	int but;
 	int i;
 	int share;
 	char dlgnfs_path[EN_MAX_SHARES][64];
 	char dlgnfs_name[EN_MAX_SHARES][24];
-
+	
 	SDLGui_CenterDlg(nfsdlg);
-
+	
 	/* NFS shared directories: */
 	for (i = 0; i < EN_MAX_SHARES; i++) {
 		FileName_Shrink(dlgnfs_path[i], ConfigureParams.Ethernet.nfs[i].szPathName,
-						nfsdlg[FROM_BUTTON(i,NFSDLG_PATH)].w);
+		                nfsdlg[FROM_BUTTON(i,NFSDLG_PATH)].w);
 		nfsdlg[FROM_BUTTON(i,NFSDLG_PATH)].txt = dlgnfs_path[i];
 		if (i) {
 			Str_Copy(dlgnfs_name[i], ConfigureParams.Ethernet.nfs[i].szHostName, sizeof(dlgnfs_name[i]));
@@ -107,10 +107,10 @@ void DlgNFS(void)
 				case NFSDLG_SELECT:
 					if (ConfigureParams.Ethernet.nfs[share].szPathName[0] == '\0' || share == 0) {
 						SDLGui_DirConfSelect(dlgnfs_path[share],
-											 ConfigureParams.Ethernet.nfs[share].szPathName,
-											 nfsdlg[FROM_BUTTON(share,NFSDLG_PATH)].w);
+						                     ConfigureParams.Ethernet.nfs[share].szPathName,
+						                     nfsdlg[FROM_BUTTON(share,NFSDLG_PATH)].w);
 						if (ConfigureParams.Ethernet.nfs[share].szPathName[0] != '\0' &&
-							dlgnfs_name[share][0] == '\0' && share != 0) {
+						    dlgnfs_name[share][0] == '\0' && share != 0) {
 							snprintf(dlgnfs_name[share], sizeof(dlgnfs_name[share]), "nfs%d", share);
 						}
 					} else {
@@ -125,11 +125,11 @@ void DlgNFS(void)
 		}
 	}
 	while (but != NFSDLG_EXIT && but != SDLGUI_QUIT
-			&& but != SDLGUI_ERROR && !bQuitProgram);
+	       && but != SDLGUI_ERROR && !bQuitProgram);
 	
 	/* Read values from dialog */
 	for (i = 1; i < EN_MAX_SHARES; i++) {
 		Str_Copy(ConfigureParams.Ethernet.nfs[i].szHostName, dlgnfs_name[i], 
-				 sizeof(ConfigureParams.Ethernet.nfs[i].szHostName));
+		         sizeof(ConfigureParams.Ethernet.nfs[i].szHostName));
 	}
 }

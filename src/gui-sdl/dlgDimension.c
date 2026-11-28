@@ -14,114 +14,6 @@ const char DlgDimension_fileid[] = "Previous dlgDimension.c";
 #include "dimension.hpp"
 
 
-#define DLGND_CUSTOMISE     5
-#define DLGND_MEMSIZE       12
-#define DLGND_BROWSE        16
-#define DLGND_NAME          17
-#define DLGND_EXIT          18
-
-/* Variable strings */
-char dimension_memory[16] = "64 MB";
-char dimension_slot[16]   = "2:";
-
-static SGOBJ dimensiondlg[] =
-{
-	{ SGBOX,      0, 0, 0,  0, 58, 22, NULL },
-	{ SGTEXT,     0, 0, 18, 1, 21, 1, "NeXTdimension options" },
-
-	{ SGBOX,      0, 0, 2,  3, 54, 8, NULL },
-	{ SGTEXT,     0, 0, 3,  4, 28, 1, "NeXTdimension board at slot " },
-	{ SGTEXT,     0, 0, 31, 4, 2,  1, dimension_slot },
-	{ SGBUTTON,   0, 0, 35, 4, 11, 1, "Customise" },
-
-	{ SGTEXT, 0, 0, 4 ,6, 13,1, "CPU type:" },
-	{ SGTEXT, 0, 0, 18,6, 13,1, "i860XR" },
-	{ SGTEXT, 0, 0, 4 ,7, 13,1, "CPU clock:" },
-	{ SGTEXT, 0, 0, 18,7, 13,1, "33 MHz" },
-	{ SGTEXT, 0, 0, 4 ,8, 13,1, "Memory size:" },
-	{ SGTEXT, 0, 0, 18,8, 13,1, dimension_memory },
-	{ SGTEXT, 0, 0, 4 ,9, 13,1, "NBIC:" },
-	{ SGTEXT, 0, 0, 18,9, 13,1, "present" },
-
-	{ SGBOX, 0, 0, 2,12, 54,5, NULL },
-	{ SGTEXT, 0, 0, 3,13, 22,1, "ROM for NeXTdimension:" },
-	{ SGBUTTON, 0, 0, 27,13, 8,1, "Browse" },
-	{ SGTEXT, 0, 0, 4,15, 50,1, NULL },
-
-	{ SGBUTTON, SG_DEFAULT, 0, 24,19, 10,1, "Done" },
-
-	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
-};
-
-
-/* Function to set NeXTdimension memory options */
-void Dialog_NDMemDlg(int *membank);
-
-/* Function to print system overview */
-static void print_nd_overview(int n) {
-	snprintf(dimension_memory, sizeof(dimension_memory), "%i MB",
-	         Configuration_CheckDimensionMemory(ConfigureParams.Dimension.board[n].nMemoryBankSize));
-}
-
-
-/*-----------------------------------------------------------------------*/
-/**
-  * Show and process the "System" dialog (specific to winUAE cpu).
-  */
-void Dialog_DimensionDlg(int n)
-{
-	int but;
-	char dlgname_ndrom[64];
-
-	if (ConfigureParams.Dimension.board[n].bEnabled) {
-		ConfigureParams.Dimension.board[n].bEnabled = false;
-		return;
-	}
- 
-	SDLGui_CenterDlg(dimensiondlg);
- 
-	/* Set up dialog from actual values: */
-	
-	snprintf(dimension_slot, sizeof(dimension_slot), "%d:", ND_SLOT(n));
-
-	FileName_Shrink(dlgname_ndrom, ConfigureParams.Dimension.board[n].szRomFileName,
-						dimensiondlg[DLGND_NAME].w);
-	dimensiondlg[DLGND_NAME].txt = dlgname_ndrom;
-
-	/* System overview */
-	print_nd_overview(n);
-
-	/* Draw and process the dialog: */
-
-	do {
-		but = SDLGui_DoDialog(dimensiondlg);
-		
-		switch (but) {
-			case DLGND_BROWSE:
-				SDLGui_FileConfSelect(dlgname_ndrom,
-									  ConfigureParams.Dimension.board[n].szRomFileName,
-									  dimensiondlg[DLGND_NAME].w,
-									  NULL, false);
-				break;
-				
-			case DLGND_CUSTOMISE:
-				Dialog_NDMemDlg(ConfigureParams.Dimension.board[n].nMemoryBankSize);
-				print_nd_overview(n);
-				break;
-				
-			default:
-				break;
-		}
-	}
-	while (but != DLGND_EXIT && but != SDLGUI_QUIT
-		   && but != SDLGUI_ERROR && !bQuitProgram);
-
-	ConfigureParams.Dimension.board[n].bEnabled = true;
-	ConfigureParams.System.bNBIC = true;
-	Configuration_SetDefaultScreen(ND_SLOT(n));
-}
-
-
 #define DLGNDMEM_BANK0_4MB     4
 #define DLGNDMEM_BANK0_16MB    5
 #define DLGNDMEM_BANK0_NONE    6
@@ -141,6 +33,7 @@ void Dialog_DimensionDlg(int n)
 #define DLGNDMEM_DEFAULT       23
 #define DLGNDMEM_EXIT          24
 
+/* The Dimension memory configuration dialog: */
 static SGOBJ ndmemdlg[] =
 {
 	{ SGBOX, 0, 0, 0,0, 55,18, NULL },
@@ -178,15 +71,13 @@ static SGOBJ ndmemdlg[] =
 };
 
 /* Function to set up the dialog from the actual values */
-static void Dialog_NDMemDraw(int *bank) {
+static void DlgDimension_DrawMemory(int *bank) {
 	int i, j;
-	for (i = 0; i<4; i++) {
-		
+	for (i = 0; i < 4; i++) {
 		for (j = (DLGNDMEM_BANK0_4MB+(5*i)); j <= (DLGNDMEM_BANK0_NONE+(5*i)); j++)
 		{
 			ndmemdlg[j].state &= ~SG_SELECTED;
 		}
-		
 		switch (bank[i])
 		{
 			case 0:
@@ -205,9 +96,8 @@ static void Dialog_NDMemDraw(int *bank) {
 	}
 }
 
-
 /* Function to read the actual values from the dialog */
-static void Dialog_NDMemRead(int *bank) {
+static void DlgDimension_ReadMemory(int *bank) {
 	int i;
 	for (i = 0; i<4; i++) {
 		if (ndmemdlg[(DLGNDMEM_BANK0_4MB)+(i*5)].state & SG_SELECTED)
@@ -221,35 +111,137 @@ static void Dialog_NDMemRead(int *bank) {
 
 /*-----------------------------------------------------------------------*/
 /**
- * Show and process the "Memory Advanced" dialog.
+ * Show and process the "Custom memory setup" dialog.
  */
-void Dialog_NDMemDlg(int *membank) {
-	
+static void DimensionDlg_CustomiseMemory(int *membank) {
 	int but;
 	
 	SDLGui_CenterDlg(ndmemdlg);
 	
 	/* Set up dialog from actual values: */
-	Dialog_NDMemDraw(membank);
+	DlgDimension_DrawMemory(membank);
 	
 	/* Draw and process the dialog: */
 	do
 	{
 		but = SDLGui_DoDialog(ndmemdlg);
-
+		
 		switch (but) {
 			case DLGNDMEM_DEFAULT:
 				membank[0] = membank[1] = membank[2] = membank[3] = 4;
 				Configuration_CheckDimensionMemory(membank);
-				Dialog_NDMemDraw(membank);
+				DlgDimension_DrawMemory(membank);
 				break;
 			default:
 				break;
 		}
 	}
 	while (but != DLGNDMEM_EXIT && but != SDLGUI_QUIT
-		   && but != SDLGUI_ERROR && !bQuitProgram);
+	       && but != SDLGUI_ERROR && !bQuitProgram);
 	
 	/* Read values from dialog: */
-	Dialog_NDMemRead(membank);
+	DlgDimension_ReadMemory(membank);
+}
+
+
+#define DLGND_CUSTOMISE     5
+#define DLGND_MEMSIZE       12
+#define DLGND_BROWSE        16
+#define DLGND_NAME          17
+#define DLGND_EXIT          18
+
+/* Variable strings */
+static char dimension_memory[16];
+static char dimension_slot[16];
+static char dimension_rom[64];
+
+/* The Dimension options dialog: */
+static SGOBJ dimensiondlg[] =
+{
+	{ SGBOX,      0, 0, 0,  0, 58, 22, NULL },
+	{ SGTEXT,     0, 0, 18, 1, 21, 1, "NeXTdimension options" },
+	
+	{ SGBOX,      0, 0, 2,  3, 54, 8, NULL },
+	{ SGTEXT,     0, 0, 3,  4, 28, 1, "NeXTdimension board at slot " },
+	{ SGTEXT,     0, 0, 31, 4, 2,  1, dimension_slot },
+	{ SGBUTTON,   0, 0, 35, 4, 11, 1, "Customise" },
+	
+	{ SGTEXT, 0, 0, 4 ,6, 13,1, "CPU type:" },
+	{ SGTEXT, 0, 0, 18,6, 13,1, "i860XR" },
+	{ SGTEXT, 0, 0, 4 ,7, 13,1, "CPU clock:" },
+	{ SGTEXT, 0, 0, 18,7, 13,1, "33 MHz" },
+	{ SGTEXT, 0, 0, 4 ,8, 13,1, "Memory size:" },
+	{ SGTEXT, 0, 0, 18,8, 13,1, dimension_memory },
+	{ SGTEXT, 0, 0, 4 ,9, 13,1, "NBIC:" },
+	{ SGTEXT, 0, 0, 18,9, 13,1, "present" },
+	
+	{ SGBOX, 0, 0, 2,12, 54,5, NULL },
+	{ SGTEXT, 0, 0, 3,13, 22,1, "ROM for NeXTdimension:" },
+	{ SGBUTTON, 0, 0, 27,13, 8,1, "Browse" },
+	{ SGTEXT, 0, 0, 4,15, 50,1, dimension_rom },
+	
+	{ SGBUTTON, SG_DEFAULT, 0, 24,19, 10,1, "Done" },
+	
+	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
+};
+
+
+/* Helper function to print system overview */
+static void DimensionDlg_PrintOverview(int n) {
+	int size = Configuration_CheckDimensionMemory(ConfigureParams.Dimension.board[n].nMemoryBankSize);
+	snprintf(dimension_memory, sizeof(dimension_memory), "%d MB", size);
+}
+
+
+/*-----------------------------------------------------------------------*/
+/**
+  * Show and process the "Dimension options" dialog.
+  */
+void SDLGui_DimensionDlg(int n)
+{
+	int but;
+	
+	if (ConfigureParams.Dimension.board[n].bEnabled) {
+		ConfigureParams.Dimension.board[n].bEnabled = false;
+		return;
+	}
+	
+	SDLGui_CenterDlg(dimensiondlg);
+	
+	/* Set up dialog from actual values: */
+	
+	snprintf(dimension_slot, sizeof(dimension_slot), "%d:", ND_SLOT(n));
+	
+	FileName_Shrink(dimension_rom, ConfigureParams.Dimension.board[n].szRomFileName,
+	                dimensiondlg[DLGND_NAME].w);
+	
+	/* System overview */
+	DimensionDlg_PrintOverview(n);
+	
+	/* Draw and process the dialog: */
+	do {
+		but = SDLGui_DoDialog(dimensiondlg);
+		
+		switch (but) {
+			case DLGND_BROWSE:
+				SDLGui_FileConfSelect(dimension_rom,
+				                      ConfigureParams.Dimension.board[n].szRomFileName,
+				                      dimensiondlg[DLGND_NAME].w, NULL, false);
+				break;
+				
+			case DLGND_CUSTOMISE:
+				DimensionDlg_CustomiseMemory(ConfigureParams.Dimension.board[n].nMemoryBankSize);
+				DimensionDlg_PrintOverview(n);
+				break;
+				
+			default:
+				break;
+		}
+	}
+	while (but != DLGND_EXIT && but != SDLGUI_QUIT
+	       && but != SDLGUI_ERROR && !bQuitProgram);
+	
+	ConfigureParams.Dimension.board[n].bEnabled = true;
+	ConfigureParams.System.bNBIC = true;
+	Configuration_SetDefaultScreen(ND_SLOT(n));
 }

@@ -10,9 +10,7 @@ const char DlgEthernetAdvanced_fileid[] = "Previous dlgEthernetAdvanced.c";
 #include "configuration.h"
 #include "dialog.h"
 #include "sdlgui.h"
-#include "file.h"
 #include "filename.h"
-#include "paths.h"
 
 #if HAVE_PCAP
 #include <pcap.h>
@@ -23,7 +21,7 @@ const char DlgEthernetAdvanced_fileid[] = "Previous dlgEthernetAdvanced.c";
 
 #define PCAP_LIST_LEN       29
 
-char pcap_list[PCAP_LIST_LEN] = "";
+static char pcap_list[PCAP_LIST_LEN];
 
 /* The PCAP Ethernet options dialog: */
 static SGOBJ enetpcapdlg[] =
@@ -35,17 +33,16 @@ static SGOBJ enetpcapdlg[] =
 	{ SGBUTTON, 0, 0, 4,6, 8,1, "Cancel" },
 	{ SGBUTTON, SG_DEFAULT, 0, 14,6, 8,1, "Select" },
 	{ SGBUTTON, 0, 0, 24,6, 8,1, "Next" },
-
+	
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
 };
-
 
 
 /*-----------------------------------------------------------------------*/
 /**
  * Show and process the PCAP Ethernet options dialog.
  */
-bool DlgEthernetAdvanced_ConfigurePCAP(void)
+bool SDLGui_PcapConfigDlg(void)
 {
 	int but;
 	pcap_if_t *alldevs;
@@ -84,7 +81,7 @@ bool DlgEthernetAdvanced_ConfigurePCAP(void)
 			snprintf(pcap_list, sizeof(pcap_list), "no interface found");
 			bNone = true;
 		}
-
+		
 		but = SDLGui_DoDialog(enetpcapdlg);
 		
 		switch (but) {
@@ -107,7 +104,7 @@ bool DlgEthernetAdvanced_ConfigurePCAP(void)
 		}
 	}
 	while (but != DLGENETPCAP_SELECT && but != SDLGUI_QUIT
-		   && but != SDLGUI_ERROR && !bQuitProgram && !bNone);
+	       && but != SDLGUI_ERROR && !bQuitProgram && !bNone);
 	
 	pcap_freealldevs(alldevs);
 	
@@ -142,52 +139,12 @@ static SGOBJ enetmacdlg[] =
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
 };
 
-static bool DlgEthernetAdvanced_GetRomMAC(Uint8 *mac)
-{
-	FILE* rom;
-	
-	/* Loading ROM depending on emulated system */
-	if (ConfigureParams.System.nMachineType == NEXT_CUBE030) {
-		rom = File_Open(ConfigureParams.Rom.szRom030FileName,"rb");
-	} else if (ConfigureParams.System.bTurbo == true) {
-		rom = File_Open(ConfigureParams.Rom.szRomTurboFileName,"rb");
-	} else {
-		rom = File_Open(ConfigureParams.Rom.szRom040FileName,"rb");
-	}
-	if (rom == NULL) {
-		return false;
-	}
-	
-	if (!File_Read(mac, 6, 8, rom)) {
-		fclose(rom);
-		return false;
-	}
-	
-	fclose(rom);
-	
-	return true;
-}
-
-void DlgEthernetAdvanced_GetMAC(Uint8 *mac)
-{
-	int i;
-	
-	if (ConfigureParams.Rom.bUseCustomMac) {
-		for (i = 0; i < 6; i++) {
-			mac[i] = ConfigureParams.Rom.nRomCustomMac[i];
-		}
-	} else if (!DlgEthernetAdvanced_GetRomMAC(mac)) {
-		for (i = 0; i < 6; i++) {
-			mac[i] = 0;
-		}
-	}
-}
 
 /*-----------------------------------------------------------------------*/
 /**
  * Show and process the MAC Ethernet options dialog.
  */
-void DlgEthernetAdvanced_ConfigureMAC(Uint8 *mac)
+void SDLGui_MacConfigDlg(Uint8 *mac)
 {
 	int i, but;
 	
@@ -209,7 +166,7 @@ void DlgEthernetAdvanced_ConfigureMAC(Uint8 *mac)
 		}
 	}
 	while (but != DLGENETMAC_CUSTOM && but != DLGENETMAC_DEFAULT &&
-		   but != SDLGUI_QUIT && but != SDLGUI_ERROR && !bQuitProgram);
+	       but != SDLGUI_QUIT && but != SDLGUI_ERROR && !bQuitProgram);
 	
 	/* Read values from dialog */
 	if (but == DLGENETMAC_CUSTOM) {

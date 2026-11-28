@@ -10,39 +10,20 @@
 
 #include "configuration.h"
 
-extern bool bSuppressDialogs;
-
-/* prototypes for gui-sdl/dlg*.c functions: */
-extern int  Dialog_MainDlg(bool *bReset, bool *bLoadedSnapshot);
-extern void Dialog_AboutDlg(void);
+/* These functions must be provided through host or cross-platform API. */
+extern int  DlgMain_Main(bool *bReset, bool *bLoadedSnapshot);
 extern bool DlgAlert_Notice(const char *text);
 extern bool DlgAlert_Query(const char *text);
-extern void DlgFloppy_Main(void);
-extern void DlgSCSI_Main(void);
-extern void DlgOptical_Main(void);
-extern void DlgEthernet_Main(void);
-extern void DlgNFS(void);
-extern bool DlgEthernetAdvanced_ConfigurePCAP(void);
-extern void DlgEthernetAdvanced_ConfigureMAC(uint8_t *mac);
-extern void DlgEthernetAdvanced_GetMAC(uint8_t *mac);
-extern void DlgSound_Main(void);
-extern void DlgPrinter_Main(void);
-extern void Dialog_KeyboardDlg(void);
-extern void Dialog_MouseDlg(void);
-extern bool Dialog_MemDlg(void);
-extern void Dialog_MemAdvancedDlg(int *membanks);
-extern void Dialog_SystemDlg(void);
-extern void Dialog_AdvancedDlg(void);
-extern void Dialog_GraphicsCheckConsole(int board);
-extern void Dialog_GraphicsDlg(void);
-extern void Dialog_DimensionDlg(int board);
-extern void DlgRom_Main(void);
-extern void DlgBoot_Main(void);
 extern void DlgMissing_Rom(const char* type, char *imgname, const char *defname, bool *enabled);
 extern void DlgMissing_Dir(const char* type, char *dirname, const char *defname);
 extern void DlgMissing_Disk(const char* type, int num, char *imgname, bool *ins, bool *wp);
-/* and dialog.c */
+
+/* These functions are defined in dialog.c */
 extern bool Dialog_DoProperty(void);
 extern void Dialog_CheckFiles(void);
+extern void Dialog_Notice(const char* text);
+extern bool Dialog_Query(const char* text);
+
+extern bool bSuppressDialogs;
 
 #endif /* PREV_DIALOG_H */

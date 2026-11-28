@@ -37,7 +37,7 @@ static SGOBJ scsidlg[] =
 {
 	{ SGBOX, 0, 0, 0,0, 64,29, NULL },
 	{ SGTEXT, 0, 0, 27,1, 10,1, "SCSI disks" },
-
+	
 	{ SGTEXT, 0, 0, 2,3, 14,1, "SCSI Disk 0:" },
 	{ SGTEXT, 0, 0, 15,3, 14,1, NULL },
 	{ SGBUTTON, 0, 0, 36, 3, 3, 1, "\x04" },
@@ -61,7 +61,7 @@ static SGOBJ scsidlg[] =
 	{ SGBUTTON, 0, 0, 49, 9, 3, 1, "\x03" },
 	{ SGBUTTON, 0, 0, 54,9, 8,1, "Browse" },
 	{ SGTEXT, 0, 0, 3,10, 58,1, NULL },
-
+	
 	{ SGTEXT, 0, 0, 2,12, 14,1, "SCSI Disk 3:" },
 	{ SGTEXT, 0, 0, 15,12, 14,1, NULL },
 	{ SGBUTTON, 0, 0, 36, 12, 3, 1, "\x04" },
@@ -69,7 +69,7 @@ static SGOBJ scsidlg[] =
 	{ SGBUTTON, 0, 0, 49, 12, 3, 1, "\x03" },
 	{ SGBUTTON, 0, 0, 54,12, 8,1, "Browse" },
 	{ SGTEXT, 0, 0, 3,13, 58,1, NULL },
-
+	
 	{ SGTEXT, 0, 0, 2,15, 14,1, "SCSI Disk 4:" },
 	{ SGTEXT, 0, 0, 15,15, 14,1, NULL },
 	{ SGBUTTON, 0, 0, 36, 15, 3, 1, "\x04" },
@@ -77,7 +77,7 @@ static SGOBJ scsidlg[] =
 	{ SGBUTTON, 0, 0, 49, 15, 3, 1, "\x03" },
 	{ SGBUTTON, 0, 0, 54,15, 8,1, "Browse" },
 	{ SGTEXT, 0, 0, 3,16, 58,1, NULL },
-
+	
 	{ SGTEXT, 0, 0, 2,18, 14,1, "SCSI Disk 5:" },
 	{ SGTEXT, 0, 0, 15,18, 14,1, NULL },
 	{ SGBUTTON, 0, 0, 36, 18, 3, 1, "\x04" },
@@ -85,7 +85,7 @@ static SGOBJ scsidlg[] =
 	{ SGBUTTON, 0, 0, 49, 18, 3, 1, "\x03" },
 	{ SGBUTTON, 0, 0, 54,18, 8,1, "Browse" },
 	{ SGTEXT, 0, 0, 3,19, 58,1, NULL },
-
+	
 	{ SGTEXT, 0, 0, 2,21, 14,1, "SCSI Disk 6:" },
 	{ SGTEXT, 0, 0, 15,21, 14,1, NULL },
 	{ SGBUTTON, 0, 0, 36, 21, 3, 1, "\x04" },
@@ -93,13 +93,13 @@ static SGOBJ scsidlg[] =
 	{ SGBUTTON, 0, 0, 49, 21, 3, 1, "\x03" },
 	{ SGBUTTON, 0, 0, 54,21, 8,1, "Browse" },
 	{ SGTEXT, 0, 0, 3,22, 58,1, NULL },
-
+	
 #if ENABLE_TESTING
 	{ SGCHECKBOX, 0, 0, 3,24, 21,1, "Don't write to disk images, use temporary overlay" },
 #else
 	{ SGTEXT, 0, 0, 3,24, 21,1, "" },
 #endif
-
+	
 	{ SGBUTTON, SG_DEFAULT, 0, 21,26, 21,1, "Back to main menu" },
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
 };
@@ -111,7 +111,7 @@ static SGOBJ scsidlg[] =
 
 /* Draw device type selector */
 
-static void DlgSCSI_DrawDevtypeSelect(void) {
+static void DlgScsi_DrawDevtypeSelect(void) {
 	int i;
 	
 	for (i = 0; i < ESP_MAX_DEVS; i++) {
@@ -156,22 +156,22 @@ static void DlgSCSI_DrawDevtypeSelect(void) {
 /**
  * Show and process the SCSI disk dialog.
  */
-void DlgSCSI_Main(void)
+void SDLGui_ScsiDlg(void)
 {
 	int but;
 	int i;
 	char dlgname_scsi[ESP_MAX_DEVS][64];
-
+	
 	SDLGui_CenterDlg(scsidlg);
-
+	
 	/* Set up dialog to actual values: */
-	DlgSCSI_DrawDevtypeSelect();
-
+	DlgScsi_DrawDevtypeSelect();
+	
 	/* SCSI disk image: */
 	for (i = 0; i < ESP_MAX_DEVS; i++) {
 		if (ConfigureParams.SCSI.target[i].bDiskInserted) {
 			FileName_Shrink(dlgname_scsi[i], ConfigureParams.SCSI.target[i].szImageName,
-							scsidlg[PUT_BUTTON(i,SCSIDLG_NAME)].w);
+			                scsidlg[PUT_BUTTON(i,SCSIDLG_NAME)].w);
 		} else {
 			dlgname_scsi[i][0] = '\0';
 		}
@@ -181,7 +181,7 @@ void DlgSCSI_Main(void)
 	/* Write Protection */
 	if(ConfigureParams.SCSI.nWriteProtection == WRITEPROT_ON) scsidlg[SCSIDLG_OVERLAY].state |= SG_SELECTED;
 	else                                                      scsidlg[SCSIDLG_OVERLAY].state &= ~SG_SELECTED;
-
+	
 	/* Draw and process the dialog */
 	do {
 		but = SDLGui_DoDialog(scsidlg);
@@ -192,12 +192,12 @@ void DlgSCSI_Main(void)
 				case SCSIDLG_LEFT:
 					ConfigureParams.SCSI.target[GET_TARGET(but)].nDeviceType+=NUM_SD-1;
 					ConfigureParams.SCSI.target[GET_TARGET(but)].nDeviceType%=NUM_SD;
-					DlgSCSI_DrawDevtypeSelect();
+					DlgScsi_DrawDevtypeSelect();
 					break;
 				case SCSIDLG_RIGHT:
 					ConfigureParams.SCSI.target[GET_TARGET(but)].nDeviceType++;
 					ConfigureParams.SCSI.target[GET_TARGET(but)].nDeviceType%=NUM_SD;
-					DlgSCSI_DrawDevtypeSelect();
+					DlgScsi_DrawDevtypeSelect();
 					break;
 				case SCSIDLG_SELECT:
 					if ((ConfigureParams.SCSI.target[GET_TARGET(but)].nDeviceType == SD_CD ||
@@ -210,9 +210,10 @@ void DlgSCSI_Main(void)
 							SCSI_Eject(GET_TARGET(but));
 						}
 					} else if (SDLGui_FileConfSelect(dlgname_scsi[GET_TARGET(but)],
-												 ConfigureParams.SCSI.target[GET_TARGET(but)].szImageName,
-												 scsidlg[PUT_BUTTON(GET_TARGET(but),SCSIDLG_NAME)].w,
-												 &ConfigureParams.SCSI.target[GET_TARGET(but)].bWriteProtected, false)) {
+					                                 ConfigureParams.SCSI.target[GET_TARGET(but)].szImageName,
+					                                 scsidlg[PUT_BUTTON(GET_TARGET(but),SCSIDLG_NAME)].w,
+					                                 &ConfigureParams.SCSI.target[GET_TARGET(but)].bWriteProtected,
+					                                 false)) {
 						ConfigureParams.SCSI.target[GET_TARGET(but)].bDiskInserted = true;
 						if (ConfigureParams.SCSI.target[GET_TARGET(but)].nDeviceType == SD_NONE) {
 							ConfigureParams.SCSI.target[GET_TARGET(but)].nDeviceType = SD_HARDDISK;
@@ -221,7 +222,7 @@ void DlgSCSI_Main(void)
 							SCSI_Insert(GET_TARGET(but));
 						}
 					}
-					DlgSCSI_DrawDevtypeSelect();
+					DlgScsi_DrawDevtypeSelect();
 					break;
 					
 				default:
@@ -235,7 +236,7 @@ void DlgSCSI_Main(void)
 #endif
 	}
 	while (but != SCSIDLG_EXIT && but != SDLGUI_QUIT
-			&& but != SDLGUI_ERROR && !bQuitProgram);
+	       && but != SDLGUI_ERROR && !bQuitProgram);
 	
 	/* Check for invalid combinations */
 	for (i = 0; i < ESP_MAX_DEVS; i++) {

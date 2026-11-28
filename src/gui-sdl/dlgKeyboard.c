@@ -170,7 +170,7 @@ static void DlgKbd_RefreshShortcuts(int sc)
 /**
  * Show and process the "Shortcut" dialog.
  */
-static void Dialog_ShortcutDlg(void)
+static void DlgKbd_SelectShortcut(void)
 {
 	int but;
 	int cur_sc = 0;
@@ -292,7 +292,7 @@ static SGOBJ keyboarddlg[] =
 /**
  * Show and process the "Keyboard" dialog.
  */
-void Dialog_KeyboardDlg(void)
+void SDLGui_KeyboardDlg(void)
 {
 	int i, but;
 
@@ -333,7 +333,7 @@ void Dialog_KeyboardDlg(void)
 		but = SDLGui_DoDialog(keyboarddlg);
 		
 		if (but == DLGKEYMAIN_DEFINE) {
-			Dialog_ShortcutDlg();
+			DlgKbd_SelectShortcut();
 		}
 	}
 	while (but != DLGKEYMAIN_EXIT && but != SDLGUI_QUIT

@@ -27,14 +27,14 @@ const char DlgPrinter_fileid[] = "Previous dlgPrinter.c";
 
 #define DLGPRINT_EXIT       18
 
-char dlgprint_dirname[64];
+static char dlgprint_dirname[64];
 
 /* The Printer options dialog: */
 static SGOBJ printerdlg[] =
 {
 	{ SGBOX, 0, 0, 0,0, 47,22, NULL },
 	{ SGTEXT, 0, 0, 16,1, 9,1, "Printer options" },
-
+	
 	{ SGBOX, 0, 0, 1,3, 22,3, NULL },
 	{ SGCHECKBOX, 0, 0, 2,4, 19,1, "Printer connected" },
 	
@@ -42,7 +42,7 @@ static SGOBJ printerdlg[] =
 	{ SGTEXT, 0, 0, 2,8, 12,1, "File format:" },
 	{ SGRADIOBUT, 0, 0, 15,8, 5,1, "PNG" },
 	{ SGRADIOBUT, 0, 0, 15,9, 6,1, "TIFF" },
-
+	
 	{ SGBOX, 0, 0, 24,3, 22,8, NULL },
 	{ SGTEXT, 0, 0, 25,4, 30,1, "Paper size:" },
 	{ SGRADIOBUT, 0, 0, 25,6, 4,1, "A4" },
@@ -63,12 +63,12 @@ static SGOBJ printerdlg[] =
 /**
  * Show and process the Printer options dialog.
  */
-void DlgPrinter_Main(void)
+void SDLGui_PrinterDlg(void)
 {
 	int but;
-
+	
 	SDLGui_CenterDlg(printerdlg);
-
+	
 	/* Set up the dialog from actual values */
 	if (ConfigureParams.Printer.bPrinterConnected)
 		printerdlg[DLGPRINT_CONNECTED].state |= SG_SELECTED;
@@ -105,9 +105,9 @@ void DlgPrinter_Main(void)
 	}
 	
 	FileName_Shrink(dlgprint_dirname, ConfigureParams.Printer.szPrintToFileName,
-					printerdlg[DLGPRINT_DIRECTORY].w);
+	                printerdlg[DLGPRINT_DIRECTORY].w);
 	
-
+	
 	/* Draw and process the dialog */
 	
 	do
@@ -121,7 +121,7 @@ void DlgPrinter_Main(void)
 		}
 	}
 	while (but != DLGPRINT_EXIT && but != SDLGUI_QUIT
-		   && but != SDLGUI_ERROR && !bQuitProgram);
+	       && but != SDLGUI_ERROR && !bQuitProgram);
 	
 	
 	/* Read values from dialog */
@@ -131,7 +131,7 @@ void DlgPrinter_Main(void)
 		ConfigureParams.Printer.nFileFormat = FORMAT_PNG;
 	else
 		ConfigureParams.Printer.nFileFormat = FORMAT_TIFF;
-
+	
 	if (printerdlg[DLGPRINT_A4].state & SG_SELECTED)
 		ConfigureParams.Printer.nPaperSize = PAPER_A4;
 	else if (printerdlg[DLGPRINT_LETTER].state & SG_SELECTED)

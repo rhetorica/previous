@@ -34,7 +34,7 @@ static SGOBJ romdlg[] =
 {
 	{ SGBOX, 0, 0, 0,0, 63,27, NULL },
 	{ SGTEXT, 0, 0, 27,1, 9,1, "ROM setup" },
-
+	
 	{ SGBOX, 0, 0, 2,3, 59,5, NULL },
 	{ SGTEXT, 0, 0, 3,4, 28,1, "ROM for 68030 based systems:" },
 	{ SGBUTTON, 0, 0, 40,4, 9,1, "Default" },
@@ -59,29 +59,28 @@ static SGOBJ romdlg[] =
 };
 
 
-
 /*-----------------------------------------------------------------------*/
 /**
  * Show and process the ROM dialog.
  */
-void DlgRom_Main(void)
+void SDLGui_RomDlg(void)
 {
 	char szDlgRom030Name[57];
 	char szDlgRom040Name[57];
 	char szDlgRomTurboName[57];
 	int but;
-
+	
 	SDLGui_CenterDlg(romdlg);
-
+	
 	FileName_Shrink(szDlgRom030Name, ConfigureParams.Rom.szRom030FileName, sizeof(szDlgRom030Name)-1);
 	romdlg[DLGROM_ROM030_NAME].txt = szDlgRom030Name;
-
+	
 	FileName_Shrink(szDlgRom040Name, ConfigureParams.Rom.szRom040FileName, sizeof(szDlgRom040Name)-1);
 	romdlg[DLGROM_ROM040_NAME].txt = szDlgRom040Name;
 	
 	FileName_Shrink(szDlgRomTurboName, ConfigureParams.Rom.szRomTurboFileName, sizeof(szDlgRomTurboName)-1);
 	romdlg[DLGROM_ROMTURBO_NAME].txt = szDlgRomTurboName;
-
+	
 	do
 	{
 		but = SDLGui_DoDialog(romdlg);
@@ -131,7 +130,6 @@ void DlgRom_Main(void)
 				                      sizeof(szDlgRomTurboName)-1,
 				                      NULL, false);
 				break;
-
 		}
 	}
 	while (but != DLGROM_EXIT && but != SDLGUI_QUIT

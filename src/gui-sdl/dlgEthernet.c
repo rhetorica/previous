@@ -10,12 +10,14 @@ const char DlgEthernet_fileid[] = "Previous dlgEthernet.c";
 #include "configuration.h"
 #include "dialog.h"
 #include "sdlgui.h"
+#include "file.h"
 #include "filename.h"
 #include "paths.h"
 
-Uint8 mac_addr[6];
-char mac_addr_string[20] = "00:00:0f:00:00:00";
-char nfs_root_string[64] = "";
+
+static uint8_t mac_addr[6];
+static char mac_addr_string[20];
+static char nfs_root_string[64];
 
 #if HAVE_PCAP
 #define DLGENET_ENABLE      4
@@ -36,7 +38,7 @@ char nfs_root_string[64] = "";
 
 #define PCAP_INTERFACE_LEN  19
 
-char pcap_interface[PCAP_INTERFACE_LEN] = "PCAP";
+static char pcap_interface[PCAP_INTERFACE_LEN];
 
 
 /* The Ethernet options dialog: */
@@ -67,7 +69,7 @@ static SGOBJ enetdlg[] =
 	{ SGBUTTON, 0, 0, 25,18, 10,1, "Browse" },
 	{ SGBUTTON, 0, 0, 37,18, 10,1, "More" },
 	{ SGTEXT, 0, 0, 3,20, 44,1, nfs_root_string },
-
+	
 	{ SGTEXT, 0, 0, 4,23, 22,1, "Note: PCAP requires super user privileges." },
 	
 	{ SGBUTTON, SG_DEFAULT, 0, 15,26, 21,1, "Back to main menu" },
@@ -117,19 +119,19 @@ static SGOBJ enetdlg[] =
 /**
  * Show and process the Ethernet options dialog.
  */
-void DlgEthernet_Main(void)
+void SDLGui_EthernetDlg(void)
 {
-	int but;
-
+	int i, but;
+	
 	SDLGui_CenterDlg(enetdlg);
-
+	
 	/* Set up the dialog from actual values */
 	
 	enetdlg[DLGENET_ENABLE].state &= ~SG_SELECTED;
 	enetdlg[DLGENET_THIN].state &= ~SG_SELECTED;
 	enetdlg[DLGENET_TWISTED].state &= ~SG_SELECTED;
 	enetdlg[DLGENET_TIME].state &= ~SG_SELECTED;
-
+	
 	if (ConfigureParams.Ethernet.bEthernetConnected) {
 		enetdlg[DLGENET_ENABLE].state |= SG_SELECTED;
 		if (ConfigureParams.Ethernet.bTwistedPair) {
@@ -141,7 +143,7 @@ void DlgEthernet_Main(void)
 #if HAVE_PCAP
 	enetdlg[DLGENET_SLIRP].state &= ~SG_SELECTED;
 	enetdlg[DLGENET_PCAP].state &= ~SG_SELECTED;
-
+	
 	if (ConfigureParams.Ethernet.nHostInterface == ENET_PCAP) {
 		enetdlg[DLGENET_PCAP].state |= SG_SELECTED;
 		snprintf(pcap_interface, PCAP_INTERFACE_LEN, "PCAP: %.12s", ConfigureParams.Ethernet.szInterfaceName);
@@ -150,23 +152,45 @@ void DlgEthernet_Main(void)
 		snprintf(pcap_interface, sizeof(pcap_interface), "PCAP");
 	}
 #endif
-
+	
 	if (ConfigureParams.Ethernet.bNetworkTime) {
 		enetdlg[DLGENET_TIME].state |= SG_SELECTED;
 	}
-
+	
 	/* Draw and process the dialog */
 	
 	do
 	{
-		DlgEthernetAdvanced_GetMAC(mac_addr);
+		if (ConfigureParams.Rom.bUseCustomMac) {
+			for (i = 0; i < 6; i++) {
+				mac_addr[i] = ConfigureParams.Rom.nRomCustomMac[i];
+			}
+		} else {
+			FILE* rom;
+			/* Load ROM depending on emulated system */
+			if (ConfigureParams.System.nMachineType == NEXT_CUBE030) {
+				rom = File_Open(ConfigureParams.Rom.szRom030FileName, "rb");
+			} else if (ConfigureParams.System.bTurbo == true) {
+				rom = File_Open(ConfigureParams.Rom.szRomTurboFileName, "rb");
+			} else {
+				rom = File_Open(ConfigureParams.Rom.szRom040FileName, "rb");
+			}
+			if (rom) {
+				if (!File_Read(mac_addr, 6, 8, rom)) {
+					for (i = 0; i < 6; i++) {
+						mac_addr[i] = 0;
+					}
+				}
+				fclose(rom);
+			}
+		}
 		
 		snprintf(mac_addr_string, sizeof(mac_addr_string), "%02x:%02x:%02x:%02x:%02x:%02x",
 		         mac_addr[0],mac_addr[1],mac_addr[2],mac_addr[3],mac_addr[4],mac_addr[5]);
-
+		
 		FileName_Shrink(nfs_root_string, ConfigureParams.Ethernet.nfs[0].szPathName,
-						enetdlg[DLGENET_NFSROOT].w);
-
+		                enetdlg[DLGENET_NFSROOT].w);
+		
 		but = SDLGui_DoDialog(enetdlg);
 		
 		switch (but) {
@@ -190,7 +214,7 @@ void DlgEthernet_Main(void)
 				break;
 #if HAVE_PCAP
 			case DLGENET_PCAP:
-				if (DlgEthernetAdvanced_ConfigurePCAP()) {
+				if (SDLGui_PcapConfigDlg()) {
 					snprintf(pcap_interface, sizeof(pcap_interface), "PCAP: %.12s", ConfigureParams.Ethernet.szInterfaceName);
 					enetdlg[DLGENET_TIME].state &= ~SG_SELECTED;
 					break;
@@ -203,7 +227,7 @@ void DlgEthernet_Main(void)
 				break;
 #endif
 			case DLGENET_MAC:
-				DlgEthernetAdvanced_ConfigureMAC(mac_addr);
+				SDLGui_MacConfigDlg(mac_addr);
 				break;
 			case DLGENET_NFSBROWSE:
 				SDLGui_DirConfSelect(nfs_root_string,
@@ -211,7 +235,7 @@ void DlgEthernet_Main(void)
 				                     enetdlg[DLGENET_NFSROOT].w);
 				break;
 			case DLGENET_NFSMORE:
-				DlgNFS();
+				SDLGui_NfsDlg();
 				break;
 				
 			default:
@@ -219,7 +243,7 @@ void DlgEthernet_Main(void)
 		}
 	}
 	while (but != DLGENET_EXIT && but != SDLGUI_QUIT
-		   && but != SDLGUI_ERROR && !bQuitProgram);
+	       && but != SDLGUI_ERROR && !bQuitProgram);
 	
 	
 	/* Read values from dialog */

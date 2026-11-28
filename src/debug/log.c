@@ -370,7 +370,7 @@ void Log_AlertDlg(LOGTYPE nType, const char *psFormat, ...)
 		va_start(argptr, psFormat);
 		vsnprintf(buf, sizeof(buf), psFormat, argptr);
 		va_end(argptr);
-		DlgAlert_Notice(buf);
+		Dialog_Notice(buf);
 	}
 }
 
