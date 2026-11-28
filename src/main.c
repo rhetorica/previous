@@ -16,6 +16,8 @@ const char Main_fileid[] = "Previous main.c";
 #include "event.h"
 #include "timing.h"
 #include "configuration.h"
+#include "control.h"
+#include "options.h"
 #include "dialog.h"
 #include "file.h"
 #include "filename.h"
@@ -54,6 +56,9 @@ static semaphore_t* pauseFlag;
 #endif
 
 static int    nQuitValue;          /* Exit value */
+static int    nRunTimeout;         /* Timeout seconds, zero means no timeout */
+static time_t tRunStart;           /* Start time for timeout calculation */
+static char*  sExitFile;           /* File on which to exit */
 
 typedef const char* (*report_func)(uint64_t realTime, uint64_t hostTime);
 
@@ -205,7 +210,7 @@ void Main_Halt(void) {
 void Main_RequestQuit(bool confirm, int exitval) {
 	bool bWasActive;
 
-	if (confirm) {
+	if (confirm && !bSuppressDialogs) {
 		bWasActive = Main_PauseEmulation(true);
 		nQuitValue = QUIT_OK;
 		bQuitProgram = false;	/* if set true, dialog exits */
@@ -224,12 +229,50 @@ void Main_RequestQuit(bool confirm, int exitval) {
 	}
 }
 
+/**
+ * Quit with QUIT_TIMEOUT after the given number of seconds.
+ */
+void Main_SetRunTimeout(int seconds) {
+	tRunStart = time(NULL);
+	nRunTimeout = seconds;
+}
+
+/**
+ * Quit with QUIT_OK as soon as the given file exists.
+ */
+void Main_SetExitFile(const char *path) {
+	free(sExitFile);
+	sExitFile = NULL;
+	if (path) {
+		/* A stale exit file must not end a new run */
+		if (File_Exists(path) && remove(path) != 0) {
+			Log_Printf(LOG_ERROR, "Can't remove stale exit file '%s'", path);
+		} else {
+			sExitFile = strdup(path);
+		}
+	}
+}
+
+/**
+ * Check if the optional quit requirements are met.
+ */
+static void Main_CheckRunLimits(void) {
+	if (sExitFile && File_Exists(sExitFile)) {
+		Log_Printf(LOG_WARN, "Exit file '%s' found, quitting.\n", sExitFile);
+		Main_RequestQuit(false, QUIT_OK);
+	} else if (nRunTimeout && difftime(time(NULL), tRunStart) >= nRunTimeout) {
+		Log_Printf(LOG_WARN, "Timeout of %d seconds reached, quitting.\n", nRunTimeout);
+		Main_RequestQuit(false, QUIT_TIMEOUT);
+	}
+}
+
 /* ----------------------------------------------------------------------- */
 /**
  * Emulator message handler. Called from emulator.
  */
 void Main_EventHandler(void) {
 	static int statusBarUpdate = 0;
+	static int controlUpdate = 0;
 #ifndef ENABLE_RENDERING_THREAD
 	if (!bEmulationActive) {
 		host_semaphore_signal(pauseFlag);
@@ -247,6 +290,12 @@ void Main_EventHandler(void) {
 		Main_Speed(rt, vt);
 		Statusbar_UpdateInfo();
 		statusBarUpdate = 0;
+	}
+
+	if (++controlUpdate >= 50) { /* 4 times per second */
+		Control_CheckUpdates();
+		Main_CheckRunLimits();
+		controlUpdate = 0;
 	}
 
 #ifdef ENABLE_RENDERING_THREAD
@@ -384,6 +433,10 @@ static void Main_UnInit(void) {
 	UI_UnInit();
 	Exit680x0();
 
+	/* Close and free control ressources */
+	Control_RemoveFifo();
+	Main_SetExitFile(NULL);
+
 	/* Close debug log file */
 	DebugUI_UnInit();
 	Log_UnInit();
@@ -483,8 +536,10 @@ void Main_ErrorExit(const char *msg1, const char *msg2, int errval)
 	UI_UnInit();
 
 #ifdef WIN32
-	fputs("<press Enter to exit>\n", stderr);
-	(void)fgetc(stdin);
+	if (!bSuppressDialogs) {
+		fputs("<press Enter to exit>\n", stderr);
+		(void)fgetc(stdin);
+	}
 #endif
 	exit(errval);
 }
@@ -508,11 +563,24 @@ int main(int argc, char *argv[])
 	/* Initialize directory strings */
 	Paths_Init(argv[0]);
 
+	/* few options need to be parsed for logging / tracing
+	 * from the early initializations to work as expected
+	 */
+	if (!Opt_InitLogging(argc, (const char * const *)argv))
+		Main_ErrorExit(NULL, NULL, QUIT_ERROR);
+
 	/* Set default configuration values */
 	Configuration_SetDefault();
 
 	/* Now load the values from the configuration file */
 	Main_LoadInitialConfig();
+
+	/* Check for any passed parameters */
+	if (!Opt_ParseParameters(argc, (const char * const *)argv))
+	{
+		Control_RemoveFifo();
+		Main_ErrorExit(NULL, NULL, QUIT_ERROR);
+	}
 
 	/* monitor type option might require "reset" -> true */
 	Configuration_Apply(true);

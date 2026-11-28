@@ -493,6 +493,8 @@ Previous v4.5:
 Previous v4.6 (unreleased):
   > Adds support for connecting the serial ports to host inputs and outputs.
   > Adds support for running in alternate console mode.
+  > Adds support for setting options through a command line interface.
+  > Adds support for remote control.
   > Adds support for changing log level by modifying the configuration file.
   > Improves Ethernet controller and DMA emulation to pass diagnostic tests.
 
