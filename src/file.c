@@ -322,7 +322,7 @@ bool File_QueryOverwrite(const char *pszFileName)
 			return false;
 		sprintf(szString, fmt, pszFileName);
 		fprintf(stderr, "%s\n", szString);
-		ret = DlgAlert_Query(szString);
+		ret = Dialog_Query(szString);
 		free(szString);
 	}
 	return ret;

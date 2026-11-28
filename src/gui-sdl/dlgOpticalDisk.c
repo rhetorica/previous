@@ -45,7 +45,7 @@ static SGOBJ modlg[] =
 	{ SGBOX, 0, 0, 0,0, 64,20, NULL },
 #endif
 	{ SGTEXT, 0, 0, 21,1, 10,1, "Magneto-optical drives" },
-
+	
 	{ SGTEXT, 0, 0, 2,4, 14,1, "MO Drive 0:" },
 	{ SGCHECKBOX, SG_EXIT, 0, 16, 4, 11, 1, "Connected" },
 	
@@ -65,14 +65,14 @@ static SGOBJ modlg[] =
 	{ SGTEXT, 0, 0, 4,19, 56,1, NULL },
 	
 	{ SGTEXT, 0, 0, 2,24, 14,1, "Note: Magneto-optical drives only work with non-turbo Cubes." },
-
+	
 	{ SGBUTTON, SG_DEFAULT, 0, 21,27, 21,1, "Back to main menu" },
 #else
 	{ SGTEXT, 0, 0, 2,14, 14,1, "Note: Magneto-optical drives only work with non-turbo Cubes." },
 	
 	{ SGBUTTON, SG_DEFAULT, 0, 21,17, 21,1, "Back to main menu" },
 #endif
-
+	
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
 };
 
@@ -80,19 +80,19 @@ static SGOBJ modlg[] =
 /**
  * Show and process the magneto-optical disk dialog.
  */
-void DlgOptical_Main(void)
+void SDLGui_OpticalDlg(void)
 {
 	int but;
 	char dlgname_mo[MO_MAX_DRIVES][64];
-
+	
 	SDLGui_CenterDlg(modlg);
-
+	
 	/* Set up dialog to actual values: */
-
+	
 	/* MO disk image: */
 	if (ConfigureParams.MO.drive[0].bDriveConnected && ConfigureParams.MO.drive[0].bDiskInserted) {
 		FileName_Shrink(dlgname_mo[0], ConfigureParams.MO.drive[0].szImageName,
-						modlg[MODLG_DISKNAME0].w);
+		                modlg[MODLG_DISKNAME0].w);
 		modlg[MODLG_INSERT0].txt = "Eject";
 	} else {
 		dlgname_mo[0][0] = '\0';
@@ -102,7 +102,7 @@ void DlgOptical_Main(void)
 #if DUAL_MO_DRIVE
 	if (ConfigureParams.MO.drive[1].bDriveConnected && ConfigureParams.MO.drive[1].bDiskInserted) {
 		FileName_Shrink(dlgname_mo[1], ConfigureParams.MO.drive[1].szImageName,
-						modlg[MODLG_DISKNAME1].w);
+		                modlg[MODLG_DISKNAME1].w);
 		modlg[MODLG_INSERT1].txt = "Eject";
 	} else {
 		dlgname_mo[1][0] = '\0';
@@ -110,7 +110,7 @@ void DlgOptical_Main(void)
 	}
 	modlg[MODLG_DISKNAME1].txt = dlgname_mo[1];
 #endif
-
+	
 	/* Drive connected true or false? */
 	if (ConfigureParams.MO.drive[0].bDriveConnected)
 		modlg[MODLG_CONNECTED0].state |= SG_SELECTED;
@@ -137,15 +137,18 @@ void DlgOptical_Main(void)
 		else
 			modlg[MODLG_READONLY1].txt = "";
 #endif
-
+		
 		but = SDLGui_DoDialog(modlg);
-
+		
 		switch (but)
 		{
 			case MODLG_INSERT0:
 				if (!ConfigureParams.MO.drive[0].bDiskInserted) {
-					if (SDLGui_FileConfSelect(dlgname_mo[0], ConfigureParams.MO.drive[0].szImageName,
-										  modlg[MODLG_DISKNAME0].w, &ConfigureParams.MO.drive[0].bWriteProtected, false)) {
+					if (SDLGui_FileConfSelect(dlgname_mo[0],
+						                      ConfigureParams.MO.drive[0].szImageName,
+						                      modlg[MODLG_DISKNAME0].w,
+						                      &ConfigureParams.MO.drive[0].bWriteProtected,
+						                      false)) {
 						ConfigureParams.MO.drive[0].bDiskInserted = true;
 						modlg[MODLG_INSERT0].txt = "Eject";
 						if (!ConfigureParams.MO.drive[0].bDriveConnected) {
@@ -185,8 +188,11 @@ void DlgOptical_Main(void)
 							break;
 						}
 					}
-					if (SDLGui_FileConfSelect(dlgname_mo[1], ConfigureParams.MO.drive[1].szImageName,
-										  modlg[MODLG_DISKNAME1].w, &ConfigureParams.MO.drive[1].bWriteProtected, false)) {
+					if (SDLGui_FileConfSelect(dlgname_mo[1],
+						                      ConfigureParams.MO.drive[1].szImageName,
+						                      modlg[MODLG_DISKNAME1].w,
+						                      &ConfigureParams.MO.drive[1].bWriteProtected,
+						                      false)) {
 						if (!ConfigureParams.MO.drive[1].bDriveConnected) {
 							ConfigureParams.MO.drive[1].bDriveConnected = true;
 							modlg[MODLG_CONNECTED1].state |= SG_SELECTED;
@@ -228,5 +234,5 @@ void DlgOptical_Main(void)
 		}
 	}
 	while (but != DISKDLG_EXIT && but != SDLGUI_QUIT
-			&& but != SDLGUI_ERROR && !bQuitProgram);
+	       && but != SDLGUI_ERROR && !bQuitProgram);
 }

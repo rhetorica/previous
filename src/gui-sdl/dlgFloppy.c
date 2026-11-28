@@ -80,7 +80,7 @@ static SGOBJ flpdlg[] =
 /**
  * Show and process the floppy dialog.
  */
-void DlgFloppy_Main(void)
+void SDLGui_FloppyDlg(void)
 {
 	int but;
 	char dlgname_flp[FLP_MAX_DRIVES][64];

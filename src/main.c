@@ -189,7 +189,7 @@ bool Main_UnPauseEmulation(void) {
 void Main_HaltDialog(void) {
 	Main_PauseEmulation(true);
 	Log_Printf(LOG_WARN, "Fatal error: CPU halted!");
-	if (!DlgAlert_Query("Fatal error: CPU halted!\n\nPress OK to restart CPU or cancel to quit.")) {
+	if (!Dialog_Query("Fatal error: CPU halted!\n\nPress OK to restart CPU or cancel to quit.")) {
 		Main_RequestQuit(false, QUIT_CPU_HALT);
 	}
 	Main_UnPauseEmulation();
@@ -214,7 +214,7 @@ void Main_RequestQuit(bool confirm, int exitval) {
 		bWasActive = Main_PauseEmulation(true);
 		nQuitValue = QUIT_OK;
 		bQuitProgram = false;	/* if set true, dialog exits */
-		bQuitProgram = DlgAlert_Query("All unsaved data will be lost.\nDo you really want to quit?");
+		bQuitProgram = Dialog_Query("All unsaved data will be lost.\nDo you really want to quit?");
 		if (bWasActive) {
 			Main_UnPauseEmulation();
 		}

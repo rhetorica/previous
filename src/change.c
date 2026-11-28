@@ -397,7 +397,7 @@ static bool Change_Options(int argc, const char *argv[])
 	/* Check if reset is required and ask user if he really wants to continue */
 	if (bOK && !bSuppressDialogs && Change_DoNeedReset(&current, &ConfigureParams)
 	    && current.Log.nAlertDlgLogLevel > LOG_FATAL) {
-		bOK = DlgAlert_Query("The emulated system must be "
+		bOK = Dialog_Query("The emulated system must be "
 				     "reset to apply these changes. "
 				     "Apply changes now and reset "
 				     "the emulator?");

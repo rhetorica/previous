@@ -42,15 +42,15 @@ static SGOBJ graphicsdlg[] =
 	{ SGRADIOBUT, SG_EXIT, 0, 37, 6, 12, 1, "Monochrome" },
 	{ SGRADIOBUT, SG_EXIT, 0, 37, 8,  7, 1, "Color" },
 	{ SGRADIOBUT, SG_EXIT, 0, 37,10,  5, 1, "All" },
-
+	
 	{ SGBOX,      0,       0,  2,13, 52, 3, NULL },
 	{ SGTEXT,     0,       0,  3,14, 13, 1, "Main display:" },
 	{ SGCHECKBOX, SG_EXIT, 0, 18,14, 26, 1, "Console on NeXTdimension" },
-
+	
 	{ SGTEXT,     0,       0,  2,18, 52, 1, "Note: NeXTdimension does not work with NeXTstations." },
 	
 	{ SGBUTTON, SG_DEFAULT,0, 17,21, 21, 1, "Back to main menu" },
-
+	
 	{ SGSTOP,     0,       0,  0, 0,  0, 0, NULL }
 };
 
@@ -115,22 +115,22 @@ static SGOBJ alldlg[] =
 	{ SGBUTTON,   0, 0, 12,10,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 20,10,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 28,10,  7, 3, NULL },
-
+	
 	{ SGBUTTON,   0, 0, 4, 14,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 12,14,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 20,14,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 28,14,  7, 3, NULL },
-
+	
 	{ SGBUTTON,   0, 0, 4, 18,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 12,18,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 20,18,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 28,18,  7, 3, NULL },
-
+	
 	{ SGBUTTON,   0, 0, 4, 22,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 12,22,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 20,22,  7, 3, NULL },
 	{ SGBUTTON,   0, 0, 28,22,  7, 3, NULL },
-
+	
 	{ SGBUTTON, SG_DEFAULT, 0, 15,27, 10,1, "Select" },
 	
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
@@ -141,7 +141,7 @@ static SGOBJ alldlg[] =
 /**
  * Show and process the "Monitor select" dialog.
  */
-static int Dialog_MonitorSelect(void)
+static int DlgGraphics_MonitorSelect(void)
 {
 	SDLGui_CenterDlg(mondlg);
 	
@@ -161,17 +161,17 @@ static int Dialog_MonitorSelect(void)
 /**
  * Show and process the "Monitor mode select" dialog.
  */
-static char* MonitorNum(int num) {
+static char* DlgGraphics_MonitorNum(int num) {
 	switch (num) {
 		case 0:  return "0";
 		case 1:  return "1";
 		case 2:  return "2";
-		case 3:  return "3";			
+		case 3:  return "3";
 		default: return "";
 	}
 }
 
-static void Dialog_MonitorModeSelect(void)
+static void DlgGraphics_MonitorModeSelect(void)
 {
 	int i, but, num, pos;
 	
@@ -198,10 +198,10 @@ static void Dialog_MonitorModeSelect(void)
 			pos = ConfigureParams.Screen.nGroupModePos[i];
 			if (pos >= 0) {
 				alldlg[ALLDLG_GRID + pos].state |= SG_SELECTED;
-				alldlg[ALLDLG_GRID + pos].txt = MonitorNum(i);
+				alldlg[ALLDLG_GRID + pos].txt = DlgGraphics_MonitorNum(i);
 			}
 		}
-
+		
 		but = SDLGui_DoDialog(alldlg);
 		
 		if (but >= ALLDLG_GRID && but < (ALLDLG_GRID + 16)) {
@@ -210,7 +210,7 @@ static void Dialog_MonitorModeSelect(void)
 			if (num >= 0) {
 				ConfigureParams.Screen.nGroupModePos[num] = -1;
 			}
-			num = Dialog_MonitorSelect();
+			num = DlgGraphics_MonitorSelect();
 			ConfigureParams.Screen.nGroupModePos[num] = pos;
 			ConfigureParams.Screen.nMode = SCREEN_GROUP;
 		} else if (but == ALLDLG_GROUP) {
@@ -221,7 +221,7 @@ static void Dialog_MonitorModeSelect(void)
 		}
 	}
 	while (but != ALLDLG_SELECT && but != SDLGUI_QUIT
-		   && but != SDLGUI_ERROR && !bQuitProgram);
+	       && but != SDLGUI_ERROR && !bQuitProgram);
 }
 
 
@@ -229,7 +229,7 @@ static void Dialog_MonitorModeSelect(void)
 /**
  * Show and process the "Slot select" dialog.
  */
-static void Dialog_SlotSelect(int *slot)
+static void DlgGraphics_SlotSelect(int *slot)
 {
 	int but;
 	
@@ -259,7 +259,7 @@ static void Dialog_SlotSelect(int *slot)
 		but = SDLGui_DoDialog(slotdlg);
 	}
 	while (but != SDLG_SELECT && but != SDLGUI_QUIT
-		   && but != SDLGUI_ERROR && !bQuitProgram);
+	       && but != SDLGUI_ERROR && !bQuitProgram);
 	
 	if (slotdlg[SDLG_SLOT6].state&SG_SELECTED) {
 		*slot = 6;
@@ -278,7 +278,7 @@ static void Dialog_SlotSelect(int *slot)
 
 #define GDLG_SIZE_NOTE "NOTE: Console on NeXTdimension may not show up if NeXTdimension has more than 32 MB of memory."
 
-void Dialog_GraphicsCheckConsole(int slot)
+static void DlgGraphics_CheckConsole(int slot)
 {
 	int *membank = ConfigureParams.Dimension.board[ND_NUM(slot)].nMemoryBankSize;
 	
@@ -291,14 +291,14 @@ void Dialog_GraphicsCheckConsole(int slot)
 	}
 }
 
-void Dialog_GraphicsDlg(void)
+void SDLGui_GraphicsDlg(void)
 {
 	int but;
 	char colordisplay[16];
 	char maindisplay[64];
-
+	
 	SDLGui_CenterDlg(graphicsdlg);
-
+	
 	/* Set up dialog from actual values: */
 	
 	if (ConfigureParams.Dimension.nConsoleSlot > 0) {
@@ -306,7 +306,7 @@ void Dialog_GraphicsDlg(void)
 	} else {
 		graphicsdlg[GDLG_DISPLAY].state &= ~SG_SELECTED;
 	}
-
+	
 	graphicsdlg[GDLG_COLOR].state      &= ~SG_SELECTED;
 	graphicsdlg[GDLG_MONOCHROME].state &= ~SG_SELECTED;
 	graphicsdlg[GDLG_ALL].state        &= ~SG_SELECTED;
@@ -322,7 +322,7 @@ void Dialog_GraphicsDlg(void)
 	}
 	
 	/* Draw and process the dialog: */
-
+	
 	do {
 		if (ConfigureParams.Dimension.board[0].bEnabled) {
 			graphicsdlg[GDLG_BOARD0].txt = "Remove";
@@ -370,51 +370,51 @@ void Dialog_GraphicsDlg(void)
 		
 		switch (but) {
 			case GDLG_BOARD0:
-				Dialog_DimensionDlg(0);
-				Dialog_GraphicsCheckConsole(ND_SLOT(0));
+				SDLGui_DimensionDlg(0);
+				DlgGraphics_CheckConsole(ND_SLOT(0));
 				break;
 				
 			case GDLG_BOARD1:
-				Dialog_DimensionDlg(1);
-				Dialog_GraphicsCheckConsole(ND_SLOT(1));
+				SDLGui_DimensionDlg(1);
+				DlgGraphics_CheckConsole(ND_SLOT(1));
 				break;
 				
 			case GDLG_BOARD2:
-				Dialog_DimensionDlg(2);
-				Dialog_GraphicsCheckConsole(ND_SLOT(2));
+				SDLGui_DimensionDlg(2);
+				DlgGraphics_CheckConsole(ND_SLOT(2));
 				break;
 				
 			case GDLG_ALL:
 				if (ConfigureParams.Screen.nMode == SCREEN_SINGLE) {
 					ConfigureParams.Screen.nMode = SCREEN_ALL;
 				}
-				Dialog_MonitorModeSelect();
+				DlgGraphics_MonitorModeSelect();
 				break;
 				
 			case GDLG_MONOCHROME:
 				ConfigureParams.Screen.nMode = SCREEN_SINGLE;
 				ConfigureParams.Screen.nSingleModeSlot = 0;
 				break;
-
+				
 			case GDLG_COLOR:
 				ConfigureParams.Screen.nMode = SCREEN_SINGLE;
 				ConfigureParams.Screen.nSingleModeSlot = ConfigureParams.Dimension.nConsoleSlot;
-				Dialog_SlotSelect(&ConfigureParams.Screen.nSingleModeSlot);
+				DlgGraphics_SlotSelect(&ConfigureParams.Screen.nSingleModeSlot);
 				break;
-
+				
 			case GDLG_DISPLAY:
 				if (ConfigureParams.Dimension.nConsoleSlot > 0) {
 					ConfigureParams.Dimension.nConsoleSlot = 0;
 				} else {
-					Dialog_SlotSelect(&ConfigureParams.Dimension.nConsoleSlot);
-					Dialog_GraphicsCheckConsole(ConfigureParams.Dimension.nConsoleSlot);
+					DlgGraphics_SlotSelect(&ConfigureParams.Dimension.nConsoleSlot);
+					DlgGraphics_CheckConsole(ConfigureParams.Dimension.nConsoleSlot);
 				}
 				break;
-
+				
 			default:
 				break;
 		}
 	}
 	while (but != GDLG_EXIT && but != SDLGUI_QUIT
-		   && but != SDLGUI_ERROR && !bQuitProgram);
+	       && but != SDLGUI_ERROR && !bQuitProgram);
 }

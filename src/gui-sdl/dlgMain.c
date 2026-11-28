@@ -70,7 +70,7 @@ static SGOBJ maindlg[] =
 /**
  * This functions sets up the actual font and then displays the main dialog.
  */
-int Dialog_MainDlg(bool *bReset, bool *bLoadedSnapshot)
+int DlgMain_Main(bool *bReset, bool *bLoadedSnapshot)
 {
 	int retbut;
 	bool bOldMouseVisibility;
@@ -100,43 +100,43 @@ int Dialog_MainDlg(bool *bReset, bool *bLoadedSnapshot)
 		switch (retbut)
 		{
 		 case MAINDLG_ABOUT:
-			Dialog_AboutDlg();
+			SDLGui_AboutDlg();
 			break;
 		 case MAINDLG_GRAPH:
-			Dialog_GraphicsDlg();
+			SDLGui_GraphicsDlg();
 			break;
 		 case MAINDLG_NET:
-			DlgEthernet_Main();
+			SDLGui_EthernetDlg();
 			break;
 		 case MAINDLG_SCSI:
-			DlgSCSI_Main();
+			SDLGui_ScsiDlg();
 			break;
 		 case MAINDLG_ROM:
-			DlgRom_Main();
+			SDLGui_RomDlg();
 			break;
 		 case MAINDLG_MO:
-			DlgOptical_Main();
+			SDLGui_OpticalDlg();
 			break;
 		 case MAINDLG_FLOPPY:
-			DlgFloppy_Main();
+			SDLGui_FloppyDlg();
 			break;
 		 case MAINDLG_SYSTEM:
-			Dialog_SystemDlg();
+			SDLGui_SystemDlg();
 			break;
 		 case MAINDLG_PRINTER:
-			DlgPrinter_Main();
+			SDLGui_PrinterDlg();
 			break;
 		 case MAINDLG_BOOT:
-			DlgBoot_Main();
+			SDLGui_BootDlg();
 			break;
 		 case MAINDLG_KEYBD:
-			Dialog_KeyboardDlg();
+			SDLGui_KeyboardDlg();
 			break;
 		 case MAINDLG_MOUSE:
-			Dialog_MouseDlg();
+			SDLGui_MouseDlg();
 			break;
 		 case MAINDLG_SOUND:
-			DlgSound_Main();
+			SDLGui_SoundDlg();
 			break;
 		 case MAINDLG_LOADCFG:
 			psNewCfg = SDLGui_FileSelect("Load configuration:", sConfigFileName, NULL, NULL, false);

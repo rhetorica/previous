@@ -22,7 +22,6 @@ const char DlgAlert_fileid[] = "Hatari dlgAlert.c";
 
 #include "main.h"
 #include "dialog.h"
-#include "log.h"
 #include "screen.h"
 #include "sdlscreen.h"
 #include "sdlgui.h"
@@ -179,11 +178,6 @@ static bool DlgAlert_ShowDlg(const char *text)
  */
 bool DlgAlert_Notice(const char *text)
 {
-	if (bSuppressDialogs) {
-		Log_Printf(LOG_INFO, "Notice: %s\n", text);
-		return true;
-	}
-
 #ifdef ALERT_HOOKS
 	if (!Main_UnPauseEmulation())
 		Main_PauseEmulation(true);
@@ -210,11 +204,6 @@ bool DlgAlert_Notice(const char *text)
  */
 bool DlgAlert_Query(const char *text)
 {
-	if (bSuppressDialogs) {
-		Log_Printf(LOG_INFO, "Query canceled: %s\n", text);
-		return false;
-	}
-
 #ifdef ALERT_HOOKS
 	if(!bInFullScreen)
 		return HookedAlertQuery(text);

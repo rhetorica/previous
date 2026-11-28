@@ -89,4 +89,26 @@ extern char* SDLGui_FileSelect(const char *title, const char *path_and_name, cha
 extern bool SDLGui_FileConfSelect(char *dlgname, char *confname, int maxlen, bool *pReadOnly, bool bAllowNew);
 extern bool SDLGui_DirConfSelect(char *dlgname, char *confname, int maxlen);
 
+
+/* Internal dialog functions, externally visible functions are in dialog.h */
+extern void SDLGui_AboutDlg(void);
+extern void SDLGui_AdvancedDlg(void);
+extern void SDLGui_BootDlg(void);
+extern void SDLGui_DimensionDlg(int board);
+extern void SDLGui_EthernetDlg(void);
+extern void SDLGui_FloppyDlg(void);
+extern void SDLGui_GraphicsDlg(void);
+extern void SDLGui_KeyboardDlg(void);
+extern void SDLGui_MacConfigDlg(uint8_t *mac);
+extern void SDLGui_MemoryDlg(int *membanks);
+extern void SDLGui_MouseDlg(void);
+extern void SDLGui_NfsDlg(void);
+extern void SDLGui_OpticalDlg(void);
+extern bool SDLGui_PcapConfigDlg(void);
+extern void SDLGui_PrinterDlg(void);
+extern void SDLGui_RomDlg(void);
+extern void SDLGui_ScsiDlg(void);
+extern void SDLGui_SoundDlg(void);
+extern void SDLGui_SystemDlg(void);
+
 #endif

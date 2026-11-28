@@ -32,7 +32,6 @@ const char DlgBoot_fileid[] = "Previous dlgBoot.c";
 #define DLGBOOT_EXIT          20
 
 
-
 /* The Boot options dialog: */
 static SGOBJ bootdlg[] =
 {
@@ -65,12 +64,11 @@ static SGOBJ bootdlg[] =
 };
 
 
-
 /*-----------------------------------------------------------------------*/
 /**
  * Show and process the Boot options dialog.
  */
-void DlgBoot_Main(void)
+void SDLGui_BootDlg(void)
 {
 	int i;
 	int but;
