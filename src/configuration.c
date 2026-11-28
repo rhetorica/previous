@@ -179,6 +179,7 @@ static const struct Config_Tag configs_Boot[] =
 	{ "bVerbose", Bool_Tag, &ConfigureParams.Boot.bVerbose },
 	{ "bExtendedPot", Bool_Tag, &ConfigureParams.Boot.bExtendedPot },
 	{ "bVisible", Bool_Tag, &ConfigureParams.Boot.bVisible },
+	{ "bSerialConsole", Bool_Tag, &ConfigureParams.Boot.bSerialConsole },
 	{ NULL , Error_Tag, NULL }
 };
 
@@ -264,6 +265,21 @@ static const struct Config_Tag configs_Floppy[] =
 	{ "bDiskInserted3", Bool_Tag, &ConfigureParams.Floppy.drive[3].bDiskInserted },
 	{ "bWriteProtected3", Bool_Tag, &ConfigureParams.Floppy.drive[3].bWriteProtected },
 
+	{ NULL , Error_Tag, NULL }
+};
+
+/* Used to load/save Serial options */
+static const struct Config_Tag configs_Serial[] =
+{
+	{ "bSerialChannelAEnabled", Bool_Tag, &ConfigureParams.Serial.channel[0].bEnabled },
+	{ "bSerialChannelBEnabled", Bool_Tag, &ConfigureParams.Serial.channel[1].bEnabled },
+
+	{ "szSerialChannelAInput", String_Tag, ConfigureParams.Serial.channel[0].szInputName },
+	{ "szSerialChannelBInput", String_Tag, ConfigureParams.Serial.channel[1].szInputName },
+
+	{ "szSerialChannelAOutput", String_Tag, ConfigureParams.Serial.channel[0].szOutputName },
+	{ "szSerialChannelBOutput", String_Tag, ConfigureParams.Serial.channel[1].szOutputName },
+	
 	{ NULL , Error_Tag, NULL }
 };
 
@@ -424,6 +440,7 @@ void Configuration_SetDefault(void)
 	ConfigureParams.Boot.bVerbose = true;
 	ConfigureParams.Boot.bExtendedPot = false;
 	ConfigureParams.Boot.bVisible = false;
+	ConfigureParams.Boot.bSerialConsole = false;
 
 	/* Set defaults for SCSI disks */
 	for (i = 0; i < ESP_MAX_DEVS; i++) {
@@ -448,6 +465,13 @@ void Configuration_SetDefault(void)
 		ConfigureParams.Floppy.drive[i].bDriveConnected = false;
 		ConfigureParams.Floppy.drive[i].bDiskInserted = false;
 		ConfigureParams.Floppy.drive[i].bWriteProtected = false;
+	}
+
+	/* Set defaults for serial ports */
+	for (i = 0; i < SCC_MAX_CHANNELS; i++) {
+		ConfigureParams.Serial.channel[i].bEnabled = false;
+		strcpy(ConfigureParams.Serial.channel[i].szInputName, "");
+		strcpy(ConfigureParams.Serial.channel[i].szOutputName, "");
 	}
 
 	/* Set defaults for Ethernet */
@@ -844,6 +868,10 @@ void Configuration_Apply(bool bReset)
 	FileName_RemoveSlashes(ConfigureParams.Printer.szPrintToFileName);
 
 	/* make path names absolute, but handle special file names */
+	for (i = 0; i < SCC_MAX_CHANNELS; i++) {
+		FileName_MakeAbsoluteSpecial(ConfigureParams.Serial.channel[i].szInputName);
+		FileName_MakeAbsoluteSpecial(ConfigureParams.Serial.channel[i].szOutputName);
+	}
 	FileName_MakeAbsoluteSpecial(ConfigureParams.Log.sLogFileName);
 	FileName_MakeAbsoluteSpecial(ConfigureParams.Log.sTraceFileName);
 }
@@ -1033,6 +1061,7 @@ void Configuration_Load(const char *psFileName)
 	Configuration_LoadSection(psFileName, configs_SCSI, "[HardDisk]");
 	Configuration_LoadSection(psFileName, configs_MO, "[MagnetoOptical]");
 	Configuration_LoadSection(psFileName, configs_Floppy, "[Floppy]");
+	Configuration_LoadSection(psFileName, configs_Serial, "[Serial]");
 	Configuration_LoadSection(psFileName, configs_Ethernet, "[Ethernet]");
 	Configuration_LoadSection(psFileName, configs_Rom, "[ROM]");
 	Configuration_LoadSection(psFileName, configs_Printer, "[Printer]");
@@ -1084,6 +1113,7 @@ void Configuration_Save(void)
 	Configuration_SaveSection(sConfigFileName, configs_SCSI, "[HardDisk]");
 	Configuration_SaveSection(sConfigFileName, configs_MO, "[MagnetoOptical]");
 	Configuration_SaveSection(sConfigFileName, configs_Floppy, "[Floppy]");
+	Configuration_SaveSection(sConfigFileName, configs_Serial, "[Serial]");
 	Configuration_SaveSection(sConfigFileName, configs_Ethernet, "[Ethernet]");
 	Configuration_SaveSection(sConfigFileName, configs_Rom, "[ROM]");
 	Configuration_SaveSection(sConfigFileName, configs_Printer, "[Printer]");
