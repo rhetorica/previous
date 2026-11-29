@@ -299,7 +299,9 @@ static bool scc_host_match_input(int ch, uint8_t val) {
 static void scc_write_to_host(int ch, uint8_t val) {
     if (scc_host_fd[ch][SCC_TX] >= 0) {
         ssize_t nb;
-        val &= 0x7f;
+        if (ch == 0 && ConfigureParams.Boot.bSerialConsole) {
+            val &= 0x7f; /* fixes alternate console on Turbo systems */
+        }
         do {
             nb = write(scc_host_fd[ch][SCC_TX], &val, 1);
         } while (nb < 0 && errno == EINTR);

@@ -67,6 +67,7 @@ typedef enum {
 	OPT_SOUND,       /* sound options */
 
 	OPT_BOOT,        /* boot options */
+	OPT_ALTCONS,
 
 	OPT_SCSI,        /* scsi disk options */
 	OPT_SCSI_RO,
@@ -158,6 +159,8 @@ static const opt_t PreviousOptions[] = {
 	{ OPT_HEADER, NULL, NULL, NULL, "Boot" },
 	{ OPT_BOOT, NULL, "--boot",
 	  "<x>", "Boot device (x=scsi/mo/floppy/ethernet/none)" },
+	{ OPT_ALTCONS, NULL, "--altcons",
+	  "<bool>", "Enable/disable alternate console on serial port A" },
 
 	{ OPT_HEADER, NULL, NULL, NULL, "SCSI disk" },
 	{ OPT_SCSI, NULL, "--scsi",
@@ -878,6 +881,10 @@ bool Opt_ParseParameters(int argc, const char * const argv[])
 			else if (!strcasecmp(arg, "floppy"))   ConfigureParams.Boot.nBootDevice = BOOT_FLOPPY;
 			else if (!strcasecmp(arg, "ethernet")) ConfigureParams.Boot.nBootDevice = BOOT_ETHERNET;
 			else return Opt_ShowError(OPT_BOOT, arg, "Unknown boot device");
+			break;
+
+		case OPT_ALTCONS:
+			ok = Opt_Bool(arg, OPT_ALTCONS, &ConfigureParams.Boot.bSerialConsole);
 			break;
 
 			/* disk options */
