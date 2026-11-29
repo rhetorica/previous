@@ -37,7 +37,7 @@ static SGOBJ bootdlg[] =
 {
 	{ SGBOX, 0, 0, 0,0, 52,23, NULL },
 	{ SGTEXT, 0, 0, 20,1, 9,1, "Boot options" },
-
+	
 	{ SGBOX, 0, 0, 1,4, 19,12, NULL },
 	{ SGTEXT, 0, 0, 2,5, 30,1, "Boot device:" },
 	{ SGRADIOBUT, 0, 0, 2,7, 11,1, "SCSI disk" },
@@ -45,7 +45,7 @@ static SGOBJ bootdlg[] =
 	{ SGRADIOBUT, 0, 0, 2,9, 9,1, "MO disk" },
 	{ SGRADIOBUT, 0, 0, 2,10, 8,1, "Floppy" },
 	{ SGRADIOBUT, 0, 0, 2,12, 13,1, "ROM monitor" },
-
+	
 	{ SGBOX, 0, 0, 21,4, 30,12, NULL },
 	{ SGTEXT, 0, 0, 22,5, 30,1, "Power-on test options:" },
 	{ SGCHECKBOX, 0, 0, 22,7, 19,1, "Perform DRAM test" },
@@ -56,9 +56,9 @@ static SGOBJ bootdlg[] =
 	{ SGCHECKBOX, SG_EXIT, 0, 24,12, 19,1, "Verbose test mode" },
 	{ SGCHECKBOX, 0, 0, 22,13, 27,1, "Boot extended diagnostics" },
 	{ SGCHECKBOX, 0, 0, 22,14, 23,1, "Show VRAM during test" },
-
+	
 	{ SGTEXT, 0, 0, 2,17, 25,1, "For advanced options boot to ROM monitor prompt." },
-
+	
 	{ SGBUTTON, SG_DEFAULT, 0, 15,20, 21,1, "Back to main menu" },
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
 };
@@ -72,9 +72,9 @@ void SDLGui_BootDlg(void)
 {
 	int i;
 	int but;
-
+	
 	SDLGui_CenterDlg(bootdlg);
-
+	
 	/* Set up the dialog from actual values */
 	for (i = DLGBOOT_SCSI; i <= DLGBOOT_ROMMONITOR; i++)
 	{
@@ -100,7 +100,7 @@ void SDLGui_BootDlg(void)
 		default:
 			break;
 	}
-
+	
 	for (i = DLGBOOT_DRAMTEST; i <= DLGBOOT_VISIBLE; i++) {
 		bootdlg[i].state &= ~SG_SELECTED;
 	}
@@ -120,10 +120,10 @@ void SDLGui_BootDlg(void)
 		bootdlg[DLGBOOT_EXTENDED_POT].state |= SG_SELECTED;
 	if (ConfigureParams.Boot.bVisible)
 		bootdlg[DLGBOOT_VISIBLE].state |= SG_SELECTED;
-
-
+	
+	
 	/* Draw and process the dialog */
-
+	
 	do
 	{
 		but = SDLGui_DoDialog(bootdlg);
@@ -150,8 +150,7 @@ void SDLGui_BootDlg(void)
 	}
 	while (but != DLGBOOT_EXIT && but != SDLGUI_QUIT
 	       && but != SDLGUI_ERROR && !bQuitProgram);
-
-
+	
 	/* Read values from dialog */
 	if (bootdlg[DLGBOOT_ROMMONITOR].state & SG_SELECTED)
 		ConfigureParams.Boot.nBootDevice = BOOT_ROM;
@@ -163,7 +162,7 @@ void SDLGui_BootDlg(void)
 		ConfigureParams.Boot.nBootDevice = BOOT_MO;
 	else if (bootdlg[DLGBOOT_FLOPPY].state & SG_SELECTED)
 		ConfigureParams.Boot.nBootDevice = BOOT_FLOPPY;
-
+	
 	ConfigureParams.Boot.bEnableDRAMTest = bootdlg[DLGBOOT_DRAMTEST].state & SG_SELECTED;
 	ConfigureParams.Boot.bEnablePot = bootdlg[DLGBOOT_ENABLE_POT].state & SG_SELECTED;
 	ConfigureParams.Boot.bEnableSoundTest = bootdlg[DLGBOOT_SOUNDTEST].state & SG_SELECTED;

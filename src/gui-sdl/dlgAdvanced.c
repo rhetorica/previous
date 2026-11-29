@@ -54,7 +54,7 @@ static SGOBJ advanceddlg[] =
 {
 	{ SGBOX, 0, 0, 0,0, 63,31, NULL },
 	{ SGTEXT, 0, 0, 20,1, 23,1, "Advanced system options" },
-
+	
 	{ SGBOX, 0, 0, 2,3, 14,15, NULL },
 	{ SGTEXT, 0, 0, 3,4, 12,1, "CPU clock" },
 	{ SGCHECKBOX, 0, 0, 4,16, 10,1, "Variable" },
@@ -63,7 +63,7 @@ static SGOBJ advanceddlg[] =
 	{ SGRADIOBUT, 0, 0, 4,10, 8,1, "25 MHz" },
 	{ SGRADIOBUT, 0, 0, 4,12, 8,1, "33 MHz" },
 	{ SGRADIOBUT, 0, 0, 4,14, 8,1, "40 MHz" },
-
+	
 	{ SGBOX, 0, 0, 17,3, 14,15, NULL },
 	{ SGTEXT, 0, 0, 18,4, 12,1, "Memory size" },
 	{ SGRADIOBUT, SG_EXIT, 0, 19,DLG_MEM_Y, 8,1, NULL },
@@ -72,14 +72,14 @@ static SGOBJ advanceddlg[] =
 	{ SGRADIOBUT, SG_EXIT, 0, 19,10, 7,1, "32 MB" },
 	{ SGRADIOBUT, SG_EXIT, 0, 19,12, 7,1, "64 MB" },
 	{ SGRADIOBUT, SG_EXIT, 0, 19,14, 8,1, "128 MB" },
-
+	
 	{ SGBOX, 0, 0, 32,3, 14,15, NULL },
 	{ SGTEXT, 0, 0, 33,4, 12,1, "Memory speed" },
 	{ SGRADIOBUT, 0, 0, 34,6, 8,1, "120 ns" },
 	{ SGRADIOBUT, 0, 0, 34,8, 8,1, "100 ns" },
 	{ SGRADIOBUT, 0, 0, 34,10, 7,1, "80 ns" },
 	{ SGRADIOBUT, 0, 0, 34,12, 7,1, "60 ns" },
-
+	
 	{ SGBOX, 0, 0, 47,3, 14,15, NULL },
 	{ SGTEXT, 0, 0, 48,4, 12,1, "DSP type" },
 	{ SGRADIOBUT, SG_EXIT, 0, 49,6, 6,1, "none" },
@@ -88,22 +88,22 @@ static SGOBJ advanceddlg[] =
 	{ SGTEXT, 0, 0, 48,12, 8,1, "DSP memory" },
 	{ SGRADIOBUT, 0, 0, 49,14, 7,1, "24 kB" },
 	{ SGRADIOBUT, 0, 0, 49,16, 7,1, "96 kB" },
-
+	
 	{ SGBOX, 0, 0, 2,19, 19,7, NULL },
 	{ SGTEXT, 0, 0, 3,20, 14,1, "SCSI chip" },
 	{ SGRADIOBUT, 0, 0, 4,22, 10,1, "NCR53C90" },
 	{ SGRADIOBUT, 0, 0, 4,24, 11,1, "NCR53C90A" },
-
+	
 	{ SGBOX, 0, 0, 22,19, 19,7, NULL },
 	{ SGTEXT, 0, 0, 23,20, 14,1, "RTC chip" },
 	{ SGRADIOBUT, 0, 0, 24,22, 12,1, "MC68HC68T1" },
 	{ SGRADIOBUT, 0, 0, 24,24, 10,1, "MCCS1850" },
-
+	
 	{ SGBOX, 0, 0, 42,19, 19,7, NULL },
 	{ SGTEXT, 0, 0, 43,20, 14,1, "Other" },
 	{ SGCHECKBOX, 0, 0, 44,22, 14,1, "NBIC present" },
 	{ SGCHECKBOX, 0, 0, 44,24, 13,1, "ADB devices" },
-
+	
 	{ SGBUTTON, SG_DEFAULT, 0, 20,28, 23,1, "Back to system menu" },
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
 };
@@ -129,7 +129,7 @@ static const int defmemsize[9][4] = {
 	{32,32, 0, 0},  /* 64 MB for turbo */
 	{32,32,32,32}   /* 128 MB for turbo */
 };
-static int defmemsizecount=0; /* Compare defsizes up to this value */
+static int defmemsizecount; /* Compare defsizes up to this value */
 
 /*-----------------------------------------------------------------------*/
 /**
@@ -138,32 +138,32 @@ static int defmemsizecount=0; /* Compare defsizes up to this value */
 static void DlgAdvanced_DrawMemory(void) {
 	int i;
 	int memsum, memsize;
-
+	
 	advanceddlg[DLGADV_CUSTOM].txt = "Customise";
-
+	
 	for (i = DLGADV_CUSTOM; i <= DLGADV_128MB; i++)
 	{
 		advanceddlg[i].state &= ~SG_SELECTED;
 	}
-
+	
 	for (i = DLGADV_120NS; i <= DLGADV_60NS; i++)
 	{
 		advanceddlg[i].state &= ~SG_SELECTED;
 	}
-
+	
 	/* Check memory configuration and find out if it is one of our default configurations */
 	memsum = Configuration_CheckMemory(ConfigureParams.Memory.nMemoryBankSize);
 	
 	for (i=0; i<defmemsizecount; i++) {
 		if (memcmp(ConfigureParams.Memory.nMemoryBankSize, defmemsize[i],
-				   sizeof(ConfigureParams.Memory.nMemoryBankSize))) {
+		           sizeof(ConfigureParams.Memory.nMemoryBankSize))) {
 			memsize = 0;
 		} else {
 			memsize = memsum;
 			break;
 		}
 	}
-
+	
 	switch (memsize)
 	{
 		case 8:
@@ -186,7 +186,7 @@ static void DlgAdvanced_DrawMemory(void) {
 			advanceddlg[DLGADV_CUSTOM].txt = "Custom";
 			break;
 	}
-
+	
 	switch (ConfigureParams.Memory.nMemorySpeed) {
 		case MEMORY_120NS:
 			advanceddlg[DLGADV_120NS].state |= SG_SELECTED;
@@ -200,7 +200,7 @@ static void DlgAdvanced_DrawMemory(void) {
 		case MEMORY_60NS:
 			advanceddlg[DLGADV_60NS].state |= SG_SELECTED;
 			break;
-
+			
 		default:
 			ConfigureParams.Memory.nMemorySpeed = MEMORY_100NS;
 			advanceddlg[DLGADV_100NS].state |= SG_SELECTED;
@@ -215,31 +215,31 @@ static void DlgAdvanced_DrawMemory(void) {
   */
 void SDLGui_AdvancedDlg(void) {
 
- 	int i;
+	int i;
 	int but;
-
- 	SDLGui_CenterDlg(advanceddlg);
-
- 	/* Set up dialog from actual values: */
-
+	
+	SDLGui_CenterDlg(advanceddlg);
+	
+	/* Set up dialog from actual values: */
+	
 	for (i = DLGADV_16MHZ; i <= DLGADV_40MHZ; i++)
 	{
 		advanceddlg[i].state &= ~SG_SELECTED;
 	}
-
+	
 	/* Remove 40 MHz option if system is non-Turbo */
 	if (ConfigureParams.System.bTurbo) {
 		advanceddlg[DLGADV_40MHZ] = enable_40mhz_opt;
 	} else {
 		advanceddlg[DLGADV_40MHZ] = disable_40mhz_opt;
 	}
-
+	
 	if (ConfigureParams.System.bRealtime) {
 		advanceddlg[DLGADV_REALTIME].state |= SG_SELECTED;
 	} else {
 		advanceddlg[DLGADV_REALTIME].state &= ~SG_SELECTED;
 	}
-
+	
 	switch (ConfigureParams.System.nCpuFreq)
 	{
 		case 16:
@@ -260,7 +260,7 @@ void SDLGui_AdvancedDlg(void) {
 		default:
 			break;
 	}
-
+	
 	/* Remove 64 and 128MB option if system is non-Turbo Slab,
 	 * remove 128MB option if system is not Turbo */
 	if (ConfigureParams.System.bTurbo) {
@@ -269,7 +269,7 @@ void SDLGui_AdvancedDlg(void) {
 		advanceddlg[DLGADV_CUSTOM].y = DLG_MEM_Y;
 		defmemsizecount = 9;
 	} else if (ConfigureParams.System.bColor ||
-			   ConfigureParams.System.nMachineType == NEXT_STATION) {
+	           ConfigureParams.System.nMachineType == NEXT_STATION) {
 		advanceddlg[DLGADV_64MB] = disable_64mb_opt;
 		advanceddlg[DLGADV_128MB] = disable_128mb_opt;
 		advanceddlg[DLGADV_CUSTOM].y = DLG_MEM_Y-4;
@@ -280,7 +280,7 @@ void SDLGui_AdvancedDlg(void) {
 		advanceddlg[DLGADV_CUSTOM].y = DLG_MEM_Y-2;
 		defmemsizecount = 8;
 	}
-
+	
 	/* Display memory speed options depending on system type */
 	if (ConfigureParams.System.bTurbo) {
 		advanceddlg[DLGADV_120NS].txt = "60 ns";
@@ -294,7 +294,7 @@ void SDLGui_AdvancedDlg(void) {
 		advanceddlg[DLGADV_60NS].txt = "60 ns";
 	}
 	DlgAdvanced_DrawMemory();
-
+	
 	advanceddlg[DLGADV_DSPNONE].state &= ~SG_SELECTED;
 	advanceddlg[DLGADV_DSP56001].state &= ~SG_SELECTED;
 	advanceddlg[DLGADV_DSPROM].state &= ~SG_SELECTED;
@@ -310,7 +310,7 @@ void SDLGui_AdvancedDlg(void) {
 		default:
 			break;
 	}
-
+	
 	advanceddlg[DLGADV_DSPMEM24].state &= ~SG_SELECTED;
 	advanceddlg[DLGADV_DSPMEM96].state &= ~SG_SELECTED;
 	if (ConfigureParams.System.bDSPMemoryExpansion) {
@@ -318,7 +318,7 @@ void SDLGui_AdvancedDlg(void) {
 	} else {
 		advanceddlg[DLGADV_DSPMEM24].state |= SG_SELECTED;
 	}
-
+	
 	advanceddlg[DLGADV_NBIC].state &= ~SG_SELECTED;
 	if (ConfigureParams.System.bNBIC) {
 		advanceddlg[DLGADV_NBIC].state |= SG_SELECTED;
@@ -328,7 +328,7 @@ void SDLGui_AdvancedDlg(void) {
 	if (ConfigureParams.System.bADB) {
 		advanceddlg[DLGADV_ADB].state |= SG_SELECTED;
 	}
-
+	
 	for (i = DLGADV_SCSI_OLD; i <= DLGADV_SCSI_NEW; i++)
 	{
 		advanceddlg[i].state &= ~SG_SELECTED;
@@ -344,7 +344,7 @@ void SDLGui_AdvancedDlg(void) {
 		default:
 			break;
 	}
-
+	
 	for (i = DLGADV_RTC_OLD; i <= DLGADV_RTC_NEW; i++)
 	{
 		advanceddlg[i].state &= ~SG_SELECTED;
@@ -360,58 +360,58 @@ void SDLGui_AdvancedDlg(void) {
 		default:
 			break;
 	}
-
-
- 	/* Draw and process the dialog: */
-
+	
+	
+	/* Draw and process the dialog: */
+	
 	do
 	{
 		but = SDLGui_DoDialog(advanceddlg);
-
+		
 		switch (but) {
 			case DLGADV_8MB:
 				if (ConfigureParams.System.bColor || ConfigureParams.System.bTurbo) {
 					memcpy(ConfigureParams.Memory.nMemoryBankSize, defmemsize[1],
-						   sizeof(ConfigureParams.Memory.nMemoryBankSize));
+					       sizeof(ConfigureParams.Memory.nMemoryBankSize));
 				} else {
 					memcpy(ConfigureParams.Memory.nMemoryBankSize, defmemsize[0],
-						   sizeof(ConfigureParams.Memory.nMemoryBankSize));
+					       sizeof(ConfigureParams.Memory.nMemoryBankSize));
 				}
 				advanceddlg[DLGADV_CUSTOM].txt = "Customise";
 				break;
 			case DLGADV_16MB:
 				if (ConfigureParams.System.bColor || ConfigureParams.System.bTurbo) {
 					memcpy(ConfigureParams.Memory.nMemoryBankSize, defmemsize[3],
-						   sizeof(ConfigureParams.Memory.nMemoryBankSize));
+					       sizeof(ConfigureParams.Memory.nMemoryBankSize));
 				} else {
 					memcpy(ConfigureParams.Memory.nMemoryBankSize, defmemsize[2],
-						   sizeof(ConfigureParams.Memory.nMemoryBankSize));
+					       sizeof(ConfigureParams.Memory.nMemoryBankSize));
 				}
 				advanceddlg[DLGADV_CUSTOM].txt = "Customise";
 				break;
 			case DLGADV_32MB:
 				if (ConfigureParams.System.bColor || ConfigureParams.System.bTurbo) {
 					memcpy(ConfigureParams.Memory.nMemoryBankSize, defmemsize[5],
-						   sizeof(ConfigureParams.Memory.nMemoryBankSize));
+					       sizeof(ConfigureParams.Memory.nMemoryBankSize));
 				} else {
 					memcpy(ConfigureParams.Memory.nMemoryBankSize, defmemsize[4],
-						   sizeof(ConfigureParams.Memory.nMemoryBankSize));
+					       sizeof(ConfigureParams.Memory.nMemoryBankSize));
 				}
 				advanceddlg[DLGADV_CUSTOM].txt = "Customise";
 				break;
 			case DLGADV_64MB:
 				if (ConfigureParams.System.bTurbo) {
 					memcpy(ConfigureParams.Memory.nMemoryBankSize, defmemsize[7],
-						   sizeof(ConfigureParams.Memory.nMemoryBankSize));
+					       sizeof(ConfigureParams.Memory.nMemoryBankSize));
 				} else {
 					memcpy(ConfigureParams.Memory.nMemoryBankSize, defmemsize[6],
-						   sizeof(ConfigureParams.Memory.nMemoryBankSize));
+					       sizeof(ConfigureParams.Memory.nMemoryBankSize));
 				}
 				advanceddlg[DLGADV_CUSTOM].txt = "Customise";
 				break;
 			case DLGADV_128MB:
 				memcpy(ConfigureParams.Memory.nMemoryBankSize, defmemsize[8],
-					   sizeof(ConfigureParams.Memory.nMemoryBankSize));
+				       sizeof(ConfigureParams.Memory.nMemoryBankSize));
 				advanceddlg[DLGADV_CUSTOM].txt = "Customise";
 				break;
 			case DLGADV_CUSTOM:
@@ -429,22 +429,21 @@ void SDLGui_AdvancedDlg(void) {
 					advanceddlg[DLGADV_DSP56001].state |= SG_SELECTED;
 				}
 				break;
-
+				
 			default:
 				break;
 		}
 	}
 	while (but != DLGADV_EXIT && but != SDLGUI_QUIT
-		   && but != SDLGUI_ERROR && !bQuitProgram);
-
- 
- 	/* Read values from dialog: */
+	       && but != SDLGUI_ERROR && !bQuitProgram);
+	
+	/* Read values from dialog: */
 	
 	if (advanceddlg[DLGADV_REALTIME].state & SG_SELECTED)
 		ConfigureParams.System.bRealtime = true;
 	else
 		ConfigureParams.System.bRealtime = false;
-
+	
 	if (advanceddlg[DLGADV_16MHZ].state & SG_SELECTED)
 		ConfigureParams.System.nCpuFreq = 16;
 	else if (advanceddlg[DLGADV_20MHZ].state & SG_SELECTED)
@@ -464,7 +463,7 @@ void SDLGui_AdvancedDlg(void) {
 		ConfigureParams.Memory.nMemorySpeed = MEMORY_80NS;
 	else
 		ConfigureParams.Memory.nMemorySpeed = MEMORY_60NS;
-
+	
 	if (advanceddlg[DLGADV_DSP56001].state & SG_SELECTED)
 		if (advanceddlg[DLGADV_DSPROM].state & SG_SELECTED)
 			ConfigureParams.System.nDSPType = DSP_TYPE_ACCURATE;
@@ -472,12 +471,12 @@ void SDLGui_AdvancedDlg(void) {
 			ConfigureParams.System.nDSPType = DSP_TYPE_EMU;
 	else
 		ConfigureParams.System.nDSPType = DSP_TYPE_NONE;
-
+	
 	if (advanceddlg[DLGADV_DSPMEM96].state & SG_SELECTED)
 		ConfigureParams.System.bDSPMemoryExpansion = true;
 	else
 		ConfigureParams.System.bDSPMemoryExpansion = false;
-
+	
 	if (advanceddlg[DLGADV_NBIC].state & SG_SELECTED)
 		ConfigureParams.System.bNBIC = true;
 	else
@@ -487,12 +486,12 @@ void SDLGui_AdvancedDlg(void) {
 		ConfigureParams.System.bADB = true;
 	else
 		ConfigureParams.System.bADB = false;
-
+	
 	if (advanceddlg[DLGADV_SCSI_OLD].state & SG_SELECTED)
 		ConfigureParams.System.nSCSI = NCR53C90;
 	else
 		ConfigureParams.System.nSCSI = NCR53C90A;
-
+	
 	if (advanceddlg[DLGADV_RTC_OLD].state & SG_SELECTED)
 		ConfigureParams.System.nRTC = MC68HC68T1;
 	else
