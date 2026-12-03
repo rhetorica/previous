@@ -113,7 +113,7 @@ static void DlgDimension_ReadMemory(int *bank) {
 /**
  * Show and process the "Custom memory setup" dialog.
  */
-static void DimensionDlg_CustomiseMemory(int *membank) {
+static void DlgDimension_CustomiseMemory(int *membank) {
 	int but;
 	
 	SDLGui_CenterDlg(ndmemdlg);
@@ -230,7 +230,7 @@ void SDLGui_DimensionDlg(int n)
 				break;
 				
 			case DLGND_CUSTOMISE:
-				DimensionDlg_CustomiseMemory(ConfigureParams.Dimension.board[n].nMemoryBankSize);
+				DlgDimension_CustomiseMemory(ConfigureParams.Dimension.board[n].nMemoryBankSize);
 				DimensionDlg_PrintOverview(n);
 				break;
 				
