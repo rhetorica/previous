@@ -31,6 +31,7 @@ extern "C" {
     extern void        nd_display_repaint(void);
     extern bool        nd_video_enabled(int slot);
     extern uint32_t*   nd_vram_for_slot(int slot);
+    extern const char* nd_rom_vers(int slot);
     extern void        nd_start_debugger(void);
     extern const char* nd_reports(uint64_t realTime, uint64_t hostTime);
 #ifdef __cplusplus

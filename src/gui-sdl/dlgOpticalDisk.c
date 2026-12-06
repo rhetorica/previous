@@ -144,11 +144,12 @@ void SDLGui_OpticalDlg(void)
 		{
 			case MODLG_INSERT0:
 				if (!ConfigureParams.MO.drive[0].bDiskInserted) {
-					if (SDLGui_FileConfSelect(dlgname_mo[0],
-						                      ConfigureParams.MO.drive[0].szImageName,
-						                      modlg[MODLG_DISKNAME0].w,
-						                      &ConfigureParams.MO.drive[0].bWriteProtected,
-						                      false)) {
+					if (SDLGui_FileConfSelect("Choose a magneto-optical disk image",
+					                          dlgname_mo[0],
+					                          ConfigureParams.MO.drive[0].szImageName,
+					                          modlg[MODLG_DISKNAME0].w,
+					                          &ConfigureParams.MO.drive[0].bWriteProtected,
+					                          false)) {
 						ConfigureParams.MO.drive[0].bDiskInserted = true;
 						modlg[MODLG_INSERT0].txt = "Eject";
 						if (!ConfigureParams.MO.drive[0].bDriveConnected) {
@@ -188,11 +189,12 @@ void SDLGui_OpticalDlg(void)
 							break;
 						}
 					}
-					if (SDLGui_FileConfSelect(dlgname_mo[1],
-						                      ConfigureParams.MO.drive[1].szImageName,
-						                      modlg[MODLG_DISKNAME1].w,
-						                      &ConfigureParams.MO.drive[1].bWriteProtected,
-						                      false)) {
+					if (SDLGui_FileConfSelect("Choose a magneto-optical disk image",
+					                          dlgname_mo[1],
+					                          ConfigureParams.MO.drive[1].szImageName,
+					                          modlg[MODLG_DISKNAME1].w,
+					                          &ConfigureParams.MO.drive[1].bWriteProtected,
+					                          false)) {
 						if (!ConfigureParams.MO.drive[1].bDriveConnected) {
 							ConfigureParams.MO.drive[1].bDriveConnected = true;
 							modlg[MODLG_CONNECTED1].state |= SG_SELECTED;

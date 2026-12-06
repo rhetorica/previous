@@ -146,41 +146,44 @@ static void DlgDimension_CustomiseMemory(int *membank) {
 
 #define DLGND_CUSTOMISE     5
 #define DLGND_MEMSIZE       12
-#define DLGND_BROWSE        16
-#define DLGND_NAME          17
-#define DLGND_EXIT          18
+#define DLGND_BROWSE        18
+#define DLGND_NAME          19
+#define DLGND_EXIT          20
 
 /* Variable strings */
 static char dimension_memory[16];
 static char dimension_slot[16];
+static char dimension_vers[16];
 static char dimension_rom[64];
 
 /* The Dimension options dialog: */
 static SGOBJ dimensiondlg[] =
 {
-	{ SGBOX,      0, 0, 0,  0, 58, 22, NULL },
+	{ SGBOX,      0, 0, 0,  0, 58, 23, NULL },
 	{ SGTEXT,     0, 0, 18, 1, 21, 1, "NeXTdimension options" },
 	
-	{ SGBOX,      0, 0, 2,  3, 54, 8, NULL },
+	{ SGBOX,      0, 0, 2,  3, 54, 9, NULL },
 	{ SGTEXT,     0, 0, 3,  4, 28, 1, "NeXTdimension board at slot " },
 	{ SGTEXT,     0, 0, 31, 4, 2,  1, dimension_slot },
 	{ SGBUTTON,   0, 0, 35, 4, 11, 1, "Customise" },
 	
-	{ SGTEXT, 0, 0, 4 ,6, 13,1, "CPU type:" },
-	{ SGTEXT, 0, 0, 18,6, 13,1, "i860XR" },
-	{ SGTEXT, 0, 0, 4 ,7, 13,1, "CPU clock:" },
-	{ SGTEXT, 0, 0, 18,7, 13,1, "33 MHz" },
-	{ SGTEXT, 0, 0, 4 ,8, 13,1, "Memory size:" },
-	{ SGTEXT, 0, 0, 18,8, 13,1, dimension_memory },
-	{ SGTEXT, 0, 0, 4 ,9, 13,1, "NBIC:" },
-	{ SGTEXT, 0, 0, 18,9, 13,1, "present" },
+	{ SGTEXT, 0, 0, 4 , 6, 13,1, "CPU type:" },
+	{ SGTEXT, 0, 0, 18, 6, 13,1, "i860XR" },
+	{ SGTEXT, 0, 0, 4 , 7, 13,1, "CPU clock:" },
+	{ SGTEXT, 0, 0, 18, 7, 13,1, "33 MHz" },
+	{ SGTEXT, 0, 0, 4 , 8, 13,1, "Memory size:" },
+	{ SGTEXT, 0, 0, 18, 8, 13,1, dimension_memory },
+	{ SGTEXT, 0, 0, 4 , 9, 13,1, "NBIC:" },
+	{ SGTEXT, 0, 0, 18, 9, 13,1, "present" },
+	{ SGTEXT, 0, 0, 4 ,10, 13,1, "ROM:" },
+	{ SGTEXT, 0, 0, 18,10, 13,1, dimension_vers },
 	
-	{ SGBOX, 0, 0, 2,12, 54,5, NULL },
-	{ SGTEXT, 0, 0, 3,13, 22,1, "ROM for NeXTdimension:" },
-	{ SGBUTTON, 0, 0, 27,13, 8,1, "Browse" },
-	{ SGTEXT, 0, 0, 4,15, 50,1, dimension_rom },
+	{ SGBOX, 0, 0, 2,13, 54,5, NULL },
+	{ SGTEXT, 0, 0, 3,14, 22,1, "ROM for NeXTdimension:" },
+	{ SGBUTTON, 0, 0, 27,14, 8,1, "Browse" },
+	{ SGTEXT, 0, 0, 4,16, 50,1, dimension_rom },
 	
-	{ SGBUTTON, SG_DEFAULT, 0, 24,19, 10,1, "Done" },
+	{ SGBUTTON, SG_DEFAULT, 0, 24,20, 10,1, "Done" },
 	
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
 };
@@ -190,6 +193,7 @@ static SGOBJ dimensiondlg[] =
 static void DimensionDlg_PrintOverview(int n) {
 	int size = Configuration_CheckDimensionMemory(ConfigureParams.Dimension.board[n].nMemoryBankSize);
 	snprintf(dimension_memory, sizeof(dimension_memory), "%d MB", size);
+	snprintf(dimension_vers, sizeof(dimension_vers), "%s", nd_rom_vers(ND_SLOT(n)));
 }
 
 
@@ -224,9 +228,10 @@ void SDLGui_DimensionDlg(int n)
 		
 		switch (but) {
 			case DLGND_BROWSE:
-				SDLGui_FileConfSelect(dimension_rom,
+				SDLGui_FileConfSelect("Choose a ROM image", dimension_rom,
 				                      ConfigureParams.Dimension.board[n].szRomFileName,
 				                      dimensiondlg[DLGND_NAME].w, NULL, false);
+				DimensionDlg_PrintOverview(n);
 				break;
 				
 			case DLGND_CUSTOMISE:

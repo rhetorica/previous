@@ -655,8 +655,9 @@ static void refreshDrive(char driveletter)
  * within a selected zip file, or NULL if browsing zip files is disallowed.
  * bAllowNew: true if the user is allowed to insert new file names.
  */
-char* SDLGui_FileSelect(const char *title, const char *path_and_name, char **zip_path, bool *pReadOnly, bool bAllowNew)
+char* SDLGui_FileSelect(const char *title, const char *path_and_name, bool *pReadOnly, bool bAllowNew)
 {
+	char **zip_path = NULL;
 	struct dirent **files = NULL;
 	char *pStringMem;
 	char *retpath = NULL;
@@ -1130,11 +1131,11 @@ clean_exit:
  * (dlgname is shrunken & limited to maxlen and confname is assumed
  * to have FILENAME_MAX amount of space).
  */
-bool SDLGui_FileConfSelect(char *dlgname, char *confname, int maxlen, bool *pReadOnly, bool bAllowNew)
+bool SDLGui_FileConfSelect(const char *title, char *dlgname, char *confname, int maxlen, bool *pReadOnly, bool bAllowNew)
 {
 	char *selname;
 
-	selname = SDLGui_FileSelect("Choose a file", confname, NULL, pReadOnly, bAllowNew);
+	selname = SDLGui_FileSelect(title, confname, pReadOnly, bAllowNew);
 	if (selname)
 	{
 		if (!FileName_DoesEndWithSlash(selname) &&
@@ -1160,11 +1161,11 @@ bool SDLGui_FileConfSelect(char *dlgname, char *confname, int maxlen, bool *pRea
  * (dlgname is limited to maxlen and confname is assumed to be
  * Hatari config field with FILENAME_MAX amount of space)
  */
-bool SDLGui_DirConfSelect(char *dlgname, char *confname, int maxlen)
+bool SDLGui_DirConfSelect(const char *title, char *dlgname, char *confname, int maxlen)
 {
 	char *selname;
 
-	selname = SDLGui_FileSelect("Choose a folder", confname, NULL, NULL, false);
+	selname = SDLGui_FileSelect(title, confname, NULL, false);
 	if (selname)
 	{
 		File_MakeValidPathName(selname);

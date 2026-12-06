@@ -19,8 +19,8 @@ const char DlgMain_fileid[] = "Previous dlgMain.c";
 
 #define MAINDLG_ABOUT    1
 #define MAINDLG_SYSTEM   2
-#define MAINDLG_ROM      3
-#define MAINDLG_GRAPH    4
+#define MAINDLG_DISPLAY  3
+#define MAINDLG_SERIAL   4
 #define MAINDLG_NET      5
 #define MAINDLG_BOOT     6
 #define MAINDLG_SCSI     7
@@ -45,8 +45,8 @@ static SGOBJ maindlg[] =
 	{ SGBOX, 0, 0, 0,0, 50,19, NULL },
 	{ SGTEXT, SG_EXIT, 0, 15,1, 20,1, "Previous - Main menu" },
 	{ SGBUTTON, 0, 0, 2,4, 13,1, "System" },
-	{ SGBUTTON, 0, 0, 2,6, 13,1, "ROM" },
-	{ SGBUTTON, 0, 0, 2,8, 13,1, "Display" },
+	{ SGBUTTON, 0, 0, 2,6, 13,1, "Display" },
+	{ SGBUTTON, 0, 0, 2,8, 13,1, "Serial" },
 	{ SGBUTTON, 0, 0, 2,10, 13,1, "Network" },
 	{ SGBUTTON, 0, 0, 17,4, 16,1, "Boot options" },
 	{ SGBUTTON, 0, 0, 17,6, 16,1, "SCSI disks" },
@@ -102,8 +102,8 @@ int DlgMain_Main(bool *bReset, bool *bLoadedSnapshot)
 		 case MAINDLG_ABOUT:
 			SDLGui_AboutDlg();
 			break;
-		 case MAINDLG_GRAPH:
-			SDLGui_GraphicsDlg();
+		 case MAINDLG_SERIAL:
+			SDLGui_SerialDlg();
 			break;
 		 case MAINDLG_NET:
 			SDLGui_EthernetDlg();
@@ -111,8 +111,8 @@ int DlgMain_Main(bool *bReset, bool *bLoadedSnapshot)
 		 case MAINDLG_SCSI:
 			SDLGui_ScsiDlg();
 			break;
-		 case MAINDLG_ROM:
-			SDLGui_RomDlg();
+		 case MAINDLG_DISPLAY:
+			SDLGui_GraphicsDlg();
 			break;
 		 case MAINDLG_MO:
 			SDLGui_OpticalDlg();
@@ -139,7 +139,7 @@ int DlgMain_Main(bool *bReset, bool *bLoadedSnapshot)
 			SDLGui_SoundDlg();
 			break;
 		 case MAINDLG_LOADCFG:
-			psNewCfg = SDLGui_FileSelect("Load configuration:", sConfigFileName, NULL, NULL, false);
+			psNewCfg = SDLGui_FileSelect("Load configuration:", sConfigFileName, NULL, false);
 			if (psNewCfg)
 			{
 				strcpy(sConfigFileName, psNewCfg);
@@ -148,7 +148,7 @@ int DlgMain_Main(bool *bReset, bool *bLoadedSnapshot)
 			}
 			break;
 		 case MAINDLG_SAVECFG:
-			psNewCfg = SDLGui_FileSelect("Save configuration:", sConfigFileName, NULL, NULL, true);
+			psNewCfg = SDLGui_FileSelect("Save configuration:", sConfigFileName, NULL, true);
 			if (psNewCfg)
 			{
 				strcpy(sConfigFileName, psNewCfg);
