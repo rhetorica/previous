@@ -145,9 +145,8 @@ void DlgMissing_Rom(const char* type, char *imgname, const char *defname, bool *
 		{
 				
 			case DLGMISROM_BROWSE:
-				SDLGui_FileConfSelect(dlgname_missingrom, imgname,
-				                      missingromdlg[DLGMISROM_NAME].w,
-				                      NULL, false);
+				SDLGui_FileConfSelect("Choose a ROM image", dlgname_missingrom, imgname,
+				                      missingromdlg[DLGMISROM_NAME].w, NULL, false);
 				break;
 			case DLGMISROM_DEFAULT:
 				snprintf(imgname, FILENAME_MAX, "%s", defname);
@@ -213,7 +212,8 @@ void DlgMissing_Disk(const char* type, int num, char *imgname, bool *inserted, b
 		switch (but)
 		{
 			case DLGMISDSK_BROWSE:
-				SDLGui_FileConfSelect(dlgname_missingdisk, imgname, missingdiskdlg[DLGMISDSK_NAME].w, wp, false);
+				SDLGui_FileConfSelect("Choose a disk image", dlgname_missingdisk, imgname,
+				                      missingdiskdlg[DLGMISDSK_NAME].w, wp, false);
 				break;
 			case DLGMISDSK_REMOVE:
 				*inserted = false;
@@ -238,7 +238,7 @@ void DlgMissing_Disk(const char* type, int num, char *imgname, bool *inserted, b
 
 /*-----------------------------------------------------------------------*/
 /**
- * Show and process the missing disk dialog.
+ * Show and process the missing directory dialog.
  */
 void DlgMissing_Dir(const char* type, char *dirname, const char *defname)
 {
@@ -271,7 +271,7 @@ void DlgMissing_Dir(const char* type, char *dirname, const char *defname)
 		switch (but)
 		{
 			case DLGMISDIR_BROWSE:
-				SDLGui_DirConfSelect(dlgname_missingdir, dirname, missingdirdlg[DLGMISDIR_NAME].w);
+				SDLGui_DirConfSelect("Choose a folder", dlgname_missingdir, dirname, missingdirdlg[DLGMISDIR_NAME].w);
 				break;
 			case DLGMISDIR_DEFAULT:
 				snprintf(dirname, FILENAME_MAX, "%s", defname);

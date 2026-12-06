@@ -1055,7 +1055,7 @@ int memory_init (void)
 	memset(NEXTIo, 0, NEXT_IO_ALLOC);
 	
 	/* Load ROM file */
-	if (rom_load(NEXTRom, NEXT_EPROM_ALLOC)) {
+	if (rom_load(NEXTRom, NEXT_EPROM_ALLOC) <= 0) {
 		write_log("Memory init: Cannot load ROM\n");
 		return 1;
 	}

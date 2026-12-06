@@ -209,7 +209,7 @@ void SDLGui_ScsiDlg(void)
 							scsidlg[PUT_BUTTON(GET_TARGET(but),SCSIDLG_NAME)].txt[0] = '\0';
 							SCSI_Eject(GET_TARGET(but));
 						}
-					} else if (SDLGui_FileConfSelect(dlgname_scsi[GET_TARGET(but)],
+					} else if (SDLGui_FileConfSelect("Choose a disk image", dlgname_scsi[GET_TARGET(but)],
 					                                 ConfigureParams.SCSI.target[GET_TARGET(but)].szImageName,
 					                                 scsidlg[PUT_BUTTON(GET_TARGET(but),SCSIDLG_NAME)].w,
 					                                 &ConfigureParams.SCSI.target[GET_TARGET(but)].bWriteProtected,

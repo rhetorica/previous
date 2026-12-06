@@ -115,7 +115,7 @@ void SDLGui_PrinterDlg(void)
 		but = SDLGui_DoDialog(printerdlg);
 		
 		if (but == DLGPRINT_BROWSE) {
-			SDLGui_DirConfSelect(dlgprint_dirname,
+			SDLGui_DirConfSelect("Choose folder for printer output", dlgprint_dirname,
 			                     ConfigureParams.Printer.szPrintToFileName,
 			                     printerdlg[DLGPRINT_DIRECTORY].w);
 		}

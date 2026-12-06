@@ -11,6 +11,7 @@
 #include "event.h"
 #include "timing.h"
 #include "configuration.h"
+#include "file.h"
 #include "m68000.h"
 #include "dimension.hpp"
 #include "nd_nbic.hpp"
@@ -385,6 +386,35 @@ extern "C" {
         } else {
             return NULL;
         }
+    }
+
+    const char* nd_rom_vers(int slot) {
+#if ND_STEP
+        const uint8_t v2[4]  = { 0x00, 0x08, 0xDE, 0xB0 };
+        const uint8_t v43[4] = { 0x00, 0x0D, 0x6B, 0x7E };
+#else
+        const uint8_t v2[4]  = { 0x00, 0x08, 0xDE, 0xB3 };
+        const uint8_t v43[4] = { 0x00, 0x0D, 0x6B, 0x81 };
+#endif
+        const char* vers = "unknown";
+        size_t len = 128 * 1024;
+        uint8_t* buf = (uint8_t*)malloc(len);
+        if (buf) {
+            FILE* romfile = File_Open(ConfigureParams.Dimension.board[ND_NUM(slot)].szRomFileName, "rb");
+            if (romfile) {
+                size_t size = (int)fread(buf, 1, len, romfile);
+                if (size == len) {
+                    if (memcmp(buf, v2, 4) == 0) {
+                        vers = "v2";
+                    } else if (memcmp(buf, v43, 4) == 0) {
+                        vers = "v43";
+                    }
+                }
+                File_Close(romfile);
+            }
+            free(buf);
+        }
+        return vers;
     }
 
     void nd_start_debugger(void) {

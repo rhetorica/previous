@@ -14,7 +14,7 @@ add_library(GuiSdl
     dlgAbout.c dlgAdvanced.c dlgAlert.c dlgBoot.c dlgDimension.c dlgEthernet.c 
     dlgEthernetAdvanced.c dlgNFS.c dlgFileSelect.c dlgFloppy.c dlgGraphics.c 
     dlgKeyboard.c dlgMain.c dlgMemoryAdvanced.c dlgMissingFile.c dlgMouse.c 
-    dlgOpticalDisk.c dlgPrinter.c dlgRom.c dlgSCSI.c dlgSound.c dlgSystem.c
+    dlgOpticalDisk.c dlgPrinter.c dlgSCSI.c dlgSerial.c dlgSound.c dlgSystem.c
 )
 
 target_link_libraries(GuiSdl PRIVATE ${SDL3_LIBRARIES})

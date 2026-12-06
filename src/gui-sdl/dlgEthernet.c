@@ -230,7 +230,7 @@ void SDLGui_EthernetDlg(void)
 				SDLGui_MacConfigDlg(mac_addr);
 				break;
 			case DLGENET_NFSBROWSE:
-				SDLGui_DirConfSelect(nfs_root_string,
+				SDLGui_DirConfSelect("Choose folder to be shared", nfs_root_string,
 				                     ConfigureParams.Ethernet.nfs[0].szPathName,
 				                     enetdlg[DLGENET_NFSROOT].w);
 				break;

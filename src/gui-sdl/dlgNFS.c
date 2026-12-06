@@ -106,7 +106,7 @@ void SDLGui_NfsDlg(void)
 			switch (TO_BUTTON(but)) {
 				case NFSDLG_SELECT:
 					if (ConfigureParams.Ethernet.nfs[share].szPathName[0] == '\0' || share == 0) {
-						SDLGui_DirConfSelect(dlgnfs_path[share],
+						SDLGui_DirConfSelect("Choose folder to be shared", dlgnfs_path[share],
 						                     ConfigureParams.Ethernet.nfs[share].szPathName,
 						                     nfsdlg[FROM_BUTTON(share,NFSDLG_PATH)].w);
 						if (ConfigureParams.Ethernet.nfs[share].szPathName[0] != '\0' &&

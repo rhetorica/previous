@@ -250,6 +250,8 @@ typedef struct {
 
 
 /* Serial configuration */
+#define SCC_DEFAULT_SEND "stdout"
+#define SCC_DEFAULT_RECV "stdin"
 #define SCC_MAX_CHANNELS 2 /* 0 = A, 1 = B */
 typedef struct {
   bool bEnabled;

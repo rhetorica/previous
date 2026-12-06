@@ -144,8 +144,8 @@ void SDLGui_FloppyDlg(void)
 		{
 			case FLPDLG_INSERT0:
 				if (!ConfigureParams.Floppy.drive[0].bDiskInserted) {
-					if (SDLGui_FileConfSelect(dlgname_flp[0], ConfigureParams.Floppy.drive[0].szImageName,
-											  flpdlg[FLPDLG_DISKNAME0].w, &ConfigureParams.Floppy.drive[0].bWriteProtected, false)) {
+					if (SDLGui_FileConfSelect("Choose a floppy disk image", dlgname_flp[0], ConfigureParams.Floppy.drive[0].szImageName,
+					                          flpdlg[FLPDLG_DISKNAME0].w, &ConfigureParams.Floppy.drive[0].bWriteProtected, false)) {
 						if (Floppy_Insert(0)) {
 							DlgAlert_Notice(FLPDLG_BADSIZE_ERROR);
 							ConfigureParams.Floppy.drive[0].bWriteProtected = false;

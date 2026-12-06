@@ -10,6 +10,7 @@ const char DlgSystem_fileid[] = "Previous dlgSystem.c";
 #include "configuration.h"
 #include "dialog.h"
 #include "sdlgui.h"
+#include "rom.h"
 
 
 #define DLGSYS_CUBE030    4
@@ -32,13 +33,17 @@ const char DlgSystem_fileid[] = "Previous dlgSystem.c";
 #define DLGSYS_RTCCHIP    28
 #define DLGSYS_NBIC       30
 #define DLGSYS_ADB        32
+#define DLGSYS_ROM        34
 
-#define DLGSYS_EXIT       34
+#define DLGSYS_ROMSELECT  35
+
+#define DLGSYS_EXIT       37
 
 /* Variable strings */
 static char cpu_clock[16];
 static char dsp_memory[16];
 static char main_memory[16];
+static char rom_version[16];
 
 static SGOBJ systemdlg[] =
 {
@@ -78,7 +83,13 @@ static SGOBJ systemdlg[] =
 	{ SGTEXT, 0, 0, 44,14, 13,1, NULL },
 	{ SGTEXT, 0, 0, 30,15, 13,1, "ADB:" },
 	{ SGTEXT, 0, 0, 44,15, 13,1, NULL },
-	
+	{ SGTEXT, 0, 0, 30,16, 13,1, "ROM:" },
+	{ SGTEXT, 0, 0, 44,16, 13,1, rom_version },
+#if 0
+	{ SGBUTTON, 0, 0, 35,16, 8,1, "Select" },
+#else
+	{ SGBUTTON, 0, 0, 30,18, 25,1, "Select ROM" },
+#endif
 	{ SGTEXT, 0, 0, 4,21, 13,1, "Changing machine type resets all advanced options." },
 	
 	{ SGBUTTON, SG_DEFAULT, 0, 18,24, 21,1, "Back to main menu" },
@@ -160,6 +171,7 @@ static void DlgSystem_Update(void) {
 	} else {
 		systemdlg[DLGSYS_ADB].txt = "none";
 	}
+	snprintf(rom_version, sizeof(rom_version), "%s", rom_identify());
 	
 	/* Update controls */
 	switch (ConfigureParams.System.nMachineType) {
@@ -203,6 +215,26 @@ static void DlgSystem_Update(void) {
 		default:
 			break;
 	}
+}
+
+/* Helper function for selecting ROM image depending on machine type */
+static void DlgSystem_SelectROM(void) {
+	const char* type;
+	char* filename;
+	char title[64];
+	char dummy[8]; /* required for select dialog */
+	if (ConfigureParams.System.nMachineType == NEXT_CUBE030) {
+		type = "68030 NeXT Computer";
+		filename = ConfigureParams.Rom.szRom030FileName;
+	} else if (ConfigureParams.System.bTurbo) {
+		type = "Turbo systems";
+		filename = ConfigureParams.Rom.szRomTurboFileName;
+	} else {
+		type = "non-Turbo systems";
+		filename = ConfigureParams.Rom.szRom040FileName;
+	}
+	snprintf(title, sizeof(title), "Choose ROM image for %s", type);
+	SDLGui_FileConfSelect(title, dummy, filename, sizeof(dummy), NULL, false);
 }
 
 
@@ -282,6 +314,10 @@ void SDLGui_SystemDlg(void)
 				
 			case DLGSYS_CUSTOMISE:
 				SDLGui_AdvancedDlg();
+				break;
+				
+			case DLGSYS_ROMSELECT:
+				DlgSystem_SelectROM();
 				break;
 				
 			case DLGSYS_RESET:
