@@ -497,6 +497,7 @@ Previous v4.6 (unreleased):
   > Adds support for remote control.
   > Adds support for changing log level by modifying the configuration file.
   > Improves Ethernet controller and DMA emulation to pass diagnostic tests.
+  > Fixes bug that caused wrong status if TFTP boot file was not found.
 
 
  7) Running Previous
