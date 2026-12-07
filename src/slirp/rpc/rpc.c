@@ -625,7 +625,7 @@ int rpc_read_file(const char* vfs_path, uint32_t offset, uint8_t* data, uint32_t
         struct path_t path;
         vfscpy(path.vfs, vfs_path, sizeof(path.vfs));
         vfs_to_host_path(rpc_server[0]->ft->vfs, &path);
-        if (vfs_read(&path, offset, data, &len) >= 0)
+        if (vfs_read(&path, offset, data, &len) == 0)
             return (int)len;
     }
     return -1;
