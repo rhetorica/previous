@@ -57,14 +57,55 @@ static struct termios scc_host_term[SCC_MAX_CHANNELS][2] = {0};       /* saved h
 static int scc_host_term_fd[SCC_MAX_CHANNELS][2] = {{-1,-1},{-1,-1}}; /* terminals to be restored */
 #endif
 
+/* Check for file descriptors pointing to the same file */
+static bool scc_host_compare_fd(int fd1, int fd2) {
+#ifdef _WIN32
+    if (fd1 >= 0 && fd2 >= 0) {
+        intptr_t osf1 = _get_osfhandle(fd1);
+        intptr_t osf2 = _get_osfhandle(fd2);
+        if (osf1 >= 0 && osf2 >= 0) {
+            DWORD mode1, mode2;
+            BY_HANDLE_FILE_INFORMATION info1, info2;
+            if (GetFileInformationByHandle((HANDLE)osf1, &info1) &&
+                GetFileInformationByHandle((HANDLE)osf2, &info2)) {
+                return (info1.dwVolumeSerialNumber == info2.dwVolumeSerialNumber) &&
+                       (info1.nFileIndexHigh == info2.nFileIndexHigh) &&
+                       (info1.nFileIndexLow == info2.nFileIndexLow);
+            }
+            return GetConsoleMode((HANDLE)osf1, &mode1) && GetConsoleMode((HANDLE)osf2, &mode2);
+        }
+    }
+    return false;
+#else
+    struct stat stat1, stat2;
+    if (fd1 < 0 || fd2 < 0 || fstat(fd1, &stat1) < 0 || fstat(fd2, &stat2) < 0) {
+        return false;
+    }
+    return (stat1.st_dev == stat2.st_dev) && (stat1.st_ino == stat2.st_ino);
+#endif
+}
+
+/* Check specified array for duplicate files */
+static bool scc_host_duplicate_fd(int (*fds)[2], int fd) {
+    int i, j;
+    for (i = 0; i < SCC_MAX_CHANNELS; i++) {
+        for (j = 0; j < 2; j++) {
+            if (scc_host_compare_fd(fds[i][j], fd)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /* Set and restore host terminal configuration */
 static void scc_host_term_set_raw(int ch, int read) {
 #if HAVE_TERMIOS_H
     int fd = scc_host_fd[ch][read];
-    if (isatty(fd)) {
+    if (isatty(fd) && !scc_host_duplicate_fd(scc_host_term_fd, fd)) {
         struct termios new;
-        if (tcgetattr(fd, &scc_host_term[ch][read]) >= 0) {
-            new = scc_host_term[ch][read];
+        if (tcgetattr(fd, &new) >= 0) {
+            scc_host_term[ch][read] = new;
             new.c_cflag |= (CLOCAL | CREAD);
             new.c_lflag &= ~(ICANON | ECHO | ECHOE | ISIG);
             new.c_iflag &= ~(ICRNL);
@@ -73,7 +114,7 @@ static void scc_host_term_set_raw(int ch, int read) {
                 return;
             }
         }
-        Log_Printf(LOG_WARN, "[SCC] Channel %c: Cannot set raw terminal", 'A' + ch);
+        Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot set raw terminal", 'A' + ch);
     }
 #endif
 }
@@ -82,7 +123,7 @@ static void scc_host_term_restore(int ch, int read) {
 #if HAVE_TERMIOS_H
     if (scc_host_term_fd[ch][read] >= 0) {
         if (tcsetattr(scc_host_term_fd[ch][read], TCSANOW, &scc_host_term[ch][read]) < 0) {
-            Log_Printf(LOG_WARN, "[SCC] Channel %c: Cannot restore raw terminal", 'A' + ch);
+            Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot restore raw terminal", 'A' + ch);
         }
         memset(&scc_host_term[ch][read], 0, sizeof(struct termios));
         scc_host_term_fd[ch][read] = -1;
@@ -94,13 +135,16 @@ static void scc_host_term_restore(int ch, int read) {
 static void scc_host_close(int ch, int read) {
     int fd = scc_host_fd[ch][read];
     if (fd >= 0) {
+#ifdef F_GETFL
         int flags = scc_host_flags[ch][read];
+        if (flags >= 0) {
+            if (fcntl(fd, F_SETFL, flags) < 0) {
+                Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot restore flags", 'A' + ch);
+            }
+        }
+#endif
         if (fd != STDIN_FILENO && fd != STDOUT_FILENO && fd != STDERR_FILENO) {
             close(fd);
-        } else if (flags >= 0) {
-#ifdef F_GETFL
-            fcntl(fd, F_SETFL, flags);
-#endif
         }
     }
     scc_host_fd[ch][read] = scc_host_flags[ch][read] = -1;
@@ -124,11 +168,14 @@ static int scc_host_open(int ch, int read, char* filename, int flags, int mode) 
 #ifdef F_GETFL
         flags = fcntl(fd, F_GETFL, 0);
         if (flags < 0 || (!(flags & O_NONBLOCK) && fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)) {
-            Log_Printf(LOG_WARN, "[SCC] Channel %c: Cannot set flags for '%s'", 'A' + ch, filename);
+            Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot set flags for '%s'", 'A' + ch, filename);
+            scc_host_fd[ch][read] = fd;
             scc_host_close(ch, read);
             return -1;
         }
-        scc_host_flags[ch][read] = flags;
+        if (!scc_host_duplicate_fd(scc_host_fd, fd)) {
+            scc_host_flags[ch][read] = flags;
+        }
 #endif
         scc_host_fd[ch][read] = fd;
         return 0;
@@ -141,56 +188,44 @@ static void scc_host_init_channel(int ch) {
     char* in  = ConfigureParams.Serial.channel[ch].szInputName;
     char* out = ConfigureParams.Serial.channel[ch].szOutputName;
     
-    scc_host_fd[ch][SCC_TX] = scc_host_fd[ch][SCC_RX] = -1;
-    scc_host_term_fd[ch][SCC_TX] = scc_host_term_fd[ch][SCC_RX] = -1;
-    
     if (!ConfigureParams.Serial.channel[ch].bEnabled)
         return;
     
     if (in[0] && strcmp(in, out) == 0) {
         /* Same file for both directions: only for tty devices */
         if (scc_host_open(ch, SCC_RX, in, O_RDWR | O_NONBLOCK, 0) < 0) {
-            Log_Printf(LOG_WARN, "[SCC] Channel %c: Cannot open device '%s'", 'A' + ch, in);
+            Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open device '%s'", 'A' + ch, in);
         } else if (isatty(scc_host_fd[ch][SCC_RX])) {
-            Log_Printf(LOG_WARN, "[SCC] Channel %c: Input and output from '%s'", 'A' + ch, in);
+            Log_Printf(LOG_INFO, "[SCC] Channel %c: Input and output from '%s'", 'A' + ch, in);
             scc_host_fd[ch][SCC_TX] = scc_host_fd[ch][SCC_RX];
-            scc_host_flags[ch][SCC_TX] = scc_host_flags[ch][SCC_RX];
             scc_host_term_set_raw(ch, SCC_RX);
         } else {
-            Log_Printf(LOG_WARN, "[SCC] Setting channel %c input and output "
+            Log_Printf(LOG_INFO, "[SCC] Setting channel %c input and output "
                        "to the same file only works with tty devices.", 'A' + ch);
             scc_host_close(ch, SCC_RX);
         }
     } else {
         if (in[0]) {
             if (scc_host_open(ch, SCC_RX, in, O_RDONLY | O_NONBLOCK, 0) < 0) {
-                Log_Printf(LOG_WARN, "[SCC] Channel %c: Cannot open input file '%s'", 'A' + ch, in);
+                Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open input file '%s'", 'A' + ch, in);
             } else {
-                Log_Printf(LOG_WARN, "[SCC] Channel %c: Input from '%s'", 'A' + ch, in);
+                Log_Printf(LOG_INFO, "[SCC] Channel %c: Input from '%s'", 'A' + ch, in);
                 scc_host_term_set_raw(ch, SCC_RX);
             }
         }
         if (out[0]) {
             if (scc_host_open(ch, SCC_TX, out, O_CREAT | O_WRONLY | O_TRUNC | O_NONBLOCK, S_IRUSR | S_IWUSR) < 0) {
-                Log_Printf(LOG_WARN, "[SCC] Channel %c: Cannot open output file '%s': %s", 'A' + ch, out, strerror(errno));
+                Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open output file '%s': %s", 'A' + ch, out, strerror(errno));
             } else {
-                Log_Printf(LOG_WARN, "[SCC] Channel %c: Output to '%s'", 'A' + ch, out);
+                Log_Printf(LOG_INFO, "[SCC] Channel %c: Output to '%s'", 'A' + ch, out);
                 scc_host_term_set_raw(ch, SCC_TX);
             }
         }
     }
 }
 
-static bool scc_host_compare_fd(int fd1, int fd2) {
-    struct stat stat1, stat2;
-    if (fd1 < 0 || fstat(fd1, &stat1) < 0 || fd2 < 0 || fstat(fd2, &stat2) < 0) {
-        return false;
-    }
-    return (stat1.st_dev == stat2.st_dev) && (stat1.st_ino == stat2.st_ino);
-}
-
-void SCC_Host_Init(void) {
-    int i, j, log_fd;
+static void SCC_Host_Init(void) {
+    int i, log_fd;
     FILE* log_file = Log_GetFile(LOG_ERROR);
     
     log_fd = log_file ? fileno(log_file) : -1;
@@ -200,20 +235,15 @@ void SCC_Host_Init(void) {
     }
     scc_host_rx = (scc_host_fd[0][SCC_RX] >= 0 || scc_host_fd[1][SCC_RX] >= 0);
     if (ConfigureParams.Boot.bSerialConsole && (scc_host_fd[0][SCC_RX] < 0 || scc_host_fd[0][SCC_TX] < 0)) {
-        Log_Printf(LOG_WARN, "[SCC] Channel A not connected to host. Serial console disabled!");
+        Log_Printf(LOG_INFO, "[SCC] Channel A not connected to host. Serial console disabled!");
         ConfigureParams.Boot.bSerialConsole = false;
     }
     /* Disable logging if we are reading or writing to the log file. */
-    for (i = 0; i < SCC_MAX_CHANNELS; i++) {
-        for (j = 0; j < 2; j++) {
-            if (scc_host_compare_fd(scc_host_fd[i][j], log_fd)) {
-                Log_Printf(LOG_WARN, "[SCC] Log messages disabled");
-                scc_host_log = ConfigureParams.Log.nTextLogLevel;
-                ConfigureParams.Log.nTextLogLevel = LOG_ERROR;
-                Log_SetLevels();
-                return;
-            }
-        }
+    if (scc_host_duplicate_fd(scc_host_fd, log_fd)) {
+        Log_Printf(LOG_INFO, "[SCC] Log messages disabled");
+        scc_host_log = ConfigureParams.Log.nTextLogLevel;
+        ConfigureParams.Log.nTextLogLevel = LOG_ERROR;
+        Log_SetLevels();
     }
 }
 
@@ -221,22 +251,19 @@ void SCC_Host_UnInit(void) {
     int i;
     scc_host_rx = false;
     for (i = 0; i < SCC_MAX_CHANNELS; i++) {
+        scc_host_term_restore(i, SCC_RX);
+        scc_host_term_restore(i, SCC_TX);
         if (scc_host_fd[i][SCC_RX] == scc_host_fd[i][SCC_TX]) {
-            scc_host_term_restore(i, SCC_RX);
-            scc_host_close(i, SCC_RX);
-            scc_host_fd[i][SCC_TX] = scc_host_flags[i][SCC_TX] = -1;
-        } else {
-            scc_host_term_restore(i, SCC_RX);
-            scc_host_term_restore(i, SCC_TX);
-            scc_host_close(i, SCC_RX);
-            scc_host_close(i, SCC_TX);
+            scc_host_fd[i][SCC_TX] = -1;
         }
+        scc_host_close(i, SCC_RX);
+        scc_host_close(i, SCC_TX);
     }
     if (scc_host_log >= 0) {
         ConfigureParams.Log.nTextLogLevel = scc_host_log;
         Log_SetLevels();
         scc_host_log = -1;
-        Log_Printf(LOG_WARN, "[SCC] Log messages restored");
+        Log_Printf(LOG_INFO, "\n[SCC] Log messages restored");
     }
 }
 
@@ -249,12 +276,12 @@ void SCC_Host_Reset(void) {
 /* Check input for quit sequence and guest output for exit string */
 static uint8_t scc_exit_text[1024];
 static size_t  scc_exit_len;
-static size_t  scc_exit_pos[2];
+static size_t  scc_exit_pos[SCC_MAX_CHANNELS];
 
 void SCC_Host_SetExitText(const char *text) {
     scc_exit_len = strlen(text);
     if (scc_exit_len < sizeof(scc_exit_text)) {
-        strncpy((char*)scc_exit_text, text, sizeof(scc_exit_text));
+        memcpy(scc_exit_text, text, scc_exit_len + 1);
     } else {
         Log_Printf(LOG_WARN, "[SCC] Exit text too long");
         scc_exit_text[0] = '\0';
