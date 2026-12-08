@@ -85,11 +85,9 @@ static SGOBJ systemdlg[] =
 	{ SGTEXT, 0, 0, 44,15, 13,1, NULL },
 	{ SGTEXT, 0, 0, 30,16, 13,1, "ROM:" },
 	{ SGTEXT, 0, 0, 44,16, 13,1, rom_version },
-#if 0
-	{ SGBUTTON, 0, 0, 35,16, 8,1, "Select" },
-#else
+	
 	{ SGBUTTON, 0, 0, 30,18, 25,1, "Select ROM" },
-#endif
+	
 	{ SGTEXT, 0, 0, 4,21, 13,1, "Changing machine type resets all advanced options." },
 	
 	{ SGBUTTON, SG_DEFAULT, 0, 18,24, 21,1, "Back to main menu" },
