@@ -193,8 +193,8 @@ static void scc_host_init_channel(int ch) {
     
     if (in[0] && strcmp(in, out) == 0) {
         /* Same file for both directions: only for tty devices */
-        if (scc_host_open(ch, SCC_RX, in, O_RDWR | O_NONBLOCK, 0) < 0) {
-            Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open device '%s'", 'A' + ch, in);
+        if (scc_host_open(ch, SCC_RX, in, O_RDWR | O_NONBLOCK | O_APPEND, 0) < 0) {
+            Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open device '%s': %s", 'A' + ch, in, strerror(errno));
         } else if (isatty(scc_host_fd[ch][SCC_RX])) {
             Log_Printf(LOG_INFO, "[SCC] Channel %c: Input and output from '%s'", 'A' + ch, in);
             scc_host_fd[ch][SCC_TX] = scc_host_fd[ch][SCC_RX];
@@ -207,14 +207,14 @@ static void scc_host_init_channel(int ch) {
     } else {
         if (in[0]) {
             if (scc_host_open(ch, SCC_RX, in, O_RDONLY | O_NONBLOCK, 0) < 0) {
-                Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open input file '%s'", 'A' + ch, in);
+                Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open input file '%s': %s", 'A' + ch, in, strerror(errno));
             } else {
                 Log_Printf(LOG_INFO, "[SCC] Channel %c: Input from '%s'", 'A' + ch, in);
                 scc_host_term_set_raw(ch, SCC_RX);
             }
         }
         if (out[0]) {
-            if (scc_host_open(ch, SCC_TX, out, O_CREAT | O_WRONLY | O_TRUNC | O_NONBLOCK, S_IRUSR | S_IWUSR) < 0) {
+            if (scc_host_open(ch, SCC_TX, out, O_CREAT | O_WRONLY | O_NONBLOCK | O_APPEND, S_IRUSR | S_IWUSR) < 0) {
                 Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open output file '%s': %s", 'A' + ch, out, strerror(errno));
             } else {
                 Log_Printf(LOG_INFO, "[SCC] Channel %c: Output to '%s'", 'A' + ch, out);
