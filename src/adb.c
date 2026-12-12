@@ -280,7 +280,7 @@ static uint32_t adb_read_data(uint8_t* data) {
 
 static void adb_write_data(uint8_t* data, uint32_t len) {
 	if (len > 8) {
-		Log_Printf(LOG_WARN, "[ADB] Data: Lengh of data is too big (%d)", len);
+		Log_Printf(LOG_ERROR, "[ADB] Data: Lengh of data is too big (%d)", len);
 		len = 8;
 	}
 	adb.data0 = ((uint32_t)data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3];
@@ -306,7 +306,7 @@ static void adb_command(void) {
 	uint8_t addr = (adb.command & ADB_CMD_ADDR_MASK) >> 4;
 	
 	if (!ConfigureParams.System.bADB) {
-		Log_Printf(LOG_WARN, "[ADB] Command: No device present");
+		Log_Printf(LOG_INFO, "[ADB] Command: No device present");
 		adb_timeout();
 		return;
 	}
@@ -324,17 +324,17 @@ static void adb_command(void) {
 						if (buf[1] == 0) {
 							adb_kbd.addr = buf[0] & ADB_ADDR_MASK;
 							adb_kbd.conf = (adb_kbd.conf & ~ADB_CONF_REQ) | (buf[0] & ADB_CONF_REQ);
-							Log_Printf(LOG_WARN, "[ADB] Keyboard: Set address to %d", adb_kbd.addr);
-							Log_Printf(LOG_WARN, "[ADB] Keyboard: %sable request", (adb_kbd.conf&ADB_CONF_REQ)?"En":"Dis");
+							Log_Printf(LOG_INFO, "[ADB] Keyboard: Set address to %d", adb_kbd.addr);
+							Log_Printf(LOG_INFO, "[ADB] Keyboard: %sable request", (adb_kbd.conf&ADB_CONF_REQ)?"En":"Dis");
 						} else if (buf[1] == 0xfd) {
-							Log_Printf(LOG_WARN, "[ADB] Keyboard: Set address if activated (ignored)");
+							Log_Printf(LOG_INFO, "[ADB] Keyboard: Set address if activated (ignored)");
 						} else if (buf[1] == 0xfe) {
 							adb_kbd.addr = buf[0] & ADB_ADDR_MASK;
-							Log_Printf(LOG_WARN, "[ADB] Keyboard: Set address to %d", adb_kbd.addr);
+							Log_Printf(LOG_INFO, "[ADB] Keyboard: Set address to %d", adb_kbd.addr);
 						} else if (buf[1] == 0xff) {
-							Log_Printf(LOG_WARN, "[ADB] Keyboard: Start self test");
+							Log_Printf(LOG_INFO, "[ADB] Keyboard: Start self test");
 						} else {
-							Log_Printf(LOG_WARN, "[ADB] Keyboard: Set handler ID to %x (ignored)", buf[1]);
+							Log_Printf(LOG_INFO, "[ADB] Keyboard: Set handler ID to %x (ignored)", buf[1]);
 						}
 						break;
 					default:
@@ -349,17 +349,17 @@ static void adb_command(void) {
 						if (buf[1] == 0) {
 							adb_mouse.addr = buf[0] & ADB_ADDR_MASK;
 							adb_mouse.conf = (adb_mouse.conf & ~ADB_CONF_REQ) | (buf[0] & ADB_CONF_REQ);
-							Log_Printf(LOG_WARN, "[ADB] Mouse: Set address to %d", adb_mouse.addr);
-							Log_Printf(LOG_WARN, "[ADB] Mouse: %sable request", (adb_mouse.conf&ADB_CONF_REQ)?"En":"Dis");
+							Log_Printf(LOG_INFO, "[ADB] Mouse: Set address to %d", adb_mouse.addr);
+							Log_Printf(LOG_INFO, "[ADB] Mouse: %sable request", (adb_mouse.conf&ADB_CONF_REQ)?"En":"Dis");
 						} else if (buf[1] == 0xfd) {
-							Log_Printf(LOG_WARN, "[ADB] Mouse: Set address if activated (ignored)");
+							Log_Printf(LOG_INFO, "[ADB] Mouse: Set address if activated (ignored)");
 						} else if (buf[1] == 0xfe) {
 							adb_mouse.addr = buf[0] & ADB_ADDR_MASK;
-							Log_Printf(LOG_WARN, "[ADB] Mouse: Set address to %d", adb_mouse.addr);
+							Log_Printf(LOG_INFO, "[ADB] Mouse: Set address to %d", adb_mouse.addr);
 						} else if (buf[1] == 0xff) {
-							Log_Printf(LOG_WARN, "[ADB] Mouse: Start self test");
+							Log_Printf(LOG_INFO, "[ADB] Mouse: Start self test");
 						} else {
-							Log_Printf(LOG_WARN, "[ADB] Mouse: Set handler ID to %x (ignored)", buf[1]);
+							Log_Printf(LOG_INFO, "[ADB] Mouse: Set handler ID to %x (ignored)", buf[1]);
 						}
 						break;
 					default:
@@ -427,7 +427,7 @@ static void adb_command(void) {
 			cmd = reg;
 			switch (cmd) {
 				case ADB_CMD_RESET:
-					Log_Printf(LOG_WARN, "[ADB] Command: Reset");
+					Log_Printf(LOG_INFO, "[ADB] Command: Reset");
 					adb_kbd_reset();
 					adb_mouse_reset();
 					adb_timeout();
@@ -436,10 +436,10 @@ static void adb_command(void) {
 				case ADB_CMD_FLUSH:
 					Log_Printf(LOG_ADB_CMD_LEVEL, "[ADB] Command: Flush");
 					if (addr == adb_kbd.addr) {
-						Log_Printf(LOG_WARN, "[ADB] Keyboard: Flush");
+						Log_Printf(LOG_INFO, "[ADB] Keyboard: Flush");
 						adb_kbd_flush();
 					} else if (addr == adb_mouse.addr) {
-						Log_Printf(LOG_WARN, "[ADB] Mouse: Flush");
+						Log_Printf(LOG_INFO, "[ADB] Mouse: Flush");
 						adb_mouse_flush();
 					} else {
 						Log_Printf(LOG_WARN, "[ADB] Flush: Unknown device (%d)", addr);
@@ -503,7 +503,7 @@ static void adb_control_write(uint32_t addr, uint32_t val) {
 	Log_Printf(LOG_ADB_LEVEL, "[ADB] Control write at $%08X val=$%08X",addr,val);
 	
 	if (val&ADB_CTRL_RESET_ADB) {
-		Log_Printf(LOG_WARN, "[ADB] Software reset");
+		Log_Printf(LOG_INFO, "[ADB] Software reset");
 		adb_kbd_reset();
 		adb_mouse_reset();
 		adb.status &= ~ADB_STAT_POLL_EN;
@@ -680,7 +680,7 @@ void adb_bput(uint32_t addr, uint8_t b) {
 }
 
 void adb_reset(void) {
-	Log_Printf(LOG_WARN, "[ADB] Reset");
+	Log_Printf(LOG_INFO, "[ADB] Reset");
 	adb.intstatus = 0;
 	adb.intmask = 0;
 	adb.config = 0;

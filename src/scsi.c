@@ -202,7 +202,7 @@ static int SCSI_LookupDisk(int target) {
         if (known_disks[i].dev == SCSIdisk[target].devtype) {
             if (KNOWN_SIZE(known_disks, i) == size || (known_disks[i].rmb & 0x80)) {
                 if (known_disks[i].bs <= SCSI_MAX_BLOCK) {
-                    Log_Printf(LOG_WARN, "[SCSI] Known disk found (%s %s)", known_disks[i].vend, known_disks[i].name);
+                    Log_Printf(LOG_INFO, "[SCSI] Known disk found (%s %s)", known_disks[i].vend, known_disks[i].name);
                     SCSIdisk[target].blocksize = known_disks[i].bs;
                     return i;
                 }
@@ -698,7 +698,7 @@ static void SCSI_StartStop(uint8_t *cdb) {
             Log_Printf(LOG_SCSI_LEVEL, "[SCSI] Start disk %i", target);
             break;
         case 2:
-            Log_Printf(LOG_WARN, "[SCSI] Eject disk %i", target);
+            Log_Printf(LOG_INFO, "[SCSI] Eject disk %i", target);
             if (SCSIdisk[target].devtype != SD_HARDDISK) {
                 SCSI_Eject(target);
                 ConfigureParams.SCSI.target[target].bDiskInserted = false;
@@ -735,7 +735,7 @@ static void SCSI_RequestSense(uint8_t *cdb) {
         len = 22;
     }
     
-    Log_Printf(LOG_WARN, "[SCSI] Request sense: size = %d, code = %02x, key = %02x", 
+    Log_Printf(LOG_INFO, "[SCSI] Request sense: size = %d, code = %02x, key = %02x", 
                len, SCSIdisk[target].sense.code, SCSIdisk[target].sense.key);
     
     memset(scsi_buffer.data, 0, len);
@@ -775,7 +775,7 @@ static void SCSI_ModeSense(uint8_t *cdb) {
     uint8_t pagecode = cdb[2] & 0x3F;
     uint8_t dbd = cdb[1] & 0x08; /* Disable block descriptor */
     
-    Log_Printf(LOG_WARN, "[SCSI] Mode sense: page = %02x, page_control = %i, %s", pagecode, pagecontrol, dbd == 0x08 ? "block descriptor disabled" : "block descriptor enabled");
+    Log_Printf(LOG_INFO, "[SCSI] Mode sense: page = %02x, page_control = %i, %s", pagecode, pagecontrol, dbd == 0x08 ? "block descriptor disabled" : "block descriptor enabled");
     
     /* Header */
     scsi_buffer.data[0] = 0x00; /* Length of following data */
@@ -795,7 +795,7 @@ static void SCSI_ModeSense(uint8_t *cdb) {
         scsi_buffer.data[len+6] = (blocksize >> 8) & 0xFF;  /* Block size in bytes, med */
         scsi_buffer.data[len+7] = blocksize & 0xFF;         /* Block size in bytes, low */
         len += 8;
-        Log_Printf(LOG_WARN, "[SCSI] Mode sense: Block descriptor data: %s, size = %i blocks, blocksize = %i byte",
+        Log_Printf(LOG_INFO, "[SCSI] Mode sense: Block descriptor data: %s, size = %i blocks, blocksize = %i byte",
                    SCSIdisk[target].readonly ? "disk is read-only" : "disk is read/write" , sectors, SCSIdisk[target].blocksize);
     }
 
@@ -868,7 +868,7 @@ static void SCSI_FormatDrive(uint8_t *cdb) {
 
     uint8_t format_data = cdb[1]&0x10;
     
-    Log_Printf(LOG_WARN, "[SCSI] Format drive command with parameters %02X",cdb[1]&0x1F);
+    Log_Printf(LOG_INFO, "[SCSI] Format drive command with parameters %02X",cdb[1]&0x1F);
     
     if (format_data) {
         Log_Printf(LOG_WARN, "[SCSI] Format drive with format data unsupported!");
@@ -1092,7 +1092,7 @@ void SCSI_Insert(uint8_t i) {
     SCSIdisk[i].shadow = NULL;
     
     if (SCSIdisk[i].devtype != SD_NONE && ConfigureParams.SCSI.target[i].bDiskInserted) {
-        Log_Printf(LOG_WARN, "SCSI disk %i: Insert %s", i, ConfigureParams.SCSI.target[i].szImageName);
+        Log_Printf(LOG_INFO, "SCSI disk %i: Insert %s", i, ConfigureParams.SCSI.target[i].szImageName);
         
         if (ConfigureParams.SCSI.target[i].nDeviceType == SD_CD) {
             ConfigureParams.SCSI.target[i].bWriteProtected = true;
@@ -1106,7 +1106,7 @@ void SCSI_Insert(uint8_t i) {
             SCSIdisk[i].readonly = true;
         }
         if (SCSIdisk[i].dsk == NULL || SCSIdisk[i].size == 0) {
-            Log_Printf(LOG_WARN, "SCSI disk %i: Cannot open image file %s",
+            Log_Printf(LOG_ERROR, "SCSI disk %i: Cannot open image file %s",
                        i, ConfigureParams.SCSI.target[i].szImageName);
             SCSI_Eject(i);
             if (SCSIdisk[i].devtype == SD_HARDDISK) {
@@ -1126,7 +1126,7 @@ void SCSI_Eject(uint8_t i) {
 
 /* Initialize/Uninitialize SCSI disks */
 static void SCSI_Init(void) {
-    Log_Printf(LOG_WARN, "Loading SCSI disks:");
+    Log_Printf(LOG_INFO, "Loading SCSI disks:");
     
     int i;
     for (i = 0; i < ESP_MAX_DEVS; i++) {

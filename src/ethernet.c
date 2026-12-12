@@ -431,7 +431,7 @@ void enet_receive(uint8_t *pkt, int len) {
         enet_rx_buffer.size = enet_rx_buffer.limit = len;
         enet.tx_status |= TXSTAT_NET_BUSY;
     } else if (en_state != EN_THINWIRE) {
-        Log_Printf(LOG_WARN, "[EN] Packet is not for me."); /* Log warning if it is not a self-sent packet */
+        Log_Printf(LOG_INFO, "[EN] Packet is not for me."); /* Log warning if it is not a self-sent packet */
     }
 }
 
@@ -450,7 +450,7 @@ static void enet_loopback(uint8_t *pkt, int len) {
     Statusbar_BlinkLed(DEVICE_LED_ENET);
     print_packet(pkt, len, 1);
     if (enet_rx_buffer.count>0 || (enet_rx_buffer.count==0 && enet_packet_for_me(pkt))) {
-        Log_Printf(LOG_WARN, "[EN] Loopback packet.");
+        Log_Printf(LOG_INFO, "[EN] Loopback packet.");
         enet_rx_buffer.count = 1;
         print_packet(pkt, len, 0);
         memcpy(enet_rx_buffer.data, pkt, len);
@@ -459,7 +459,7 @@ static void enet_loopback(uint8_t *pkt, int len) {
         enet_rx_buffer.size = enet_rx_buffer.limit = len;
         CycInt_AddTimeEvent(1, 0, EVENT_ENET_RX); /* receive immediately */
     } else {
-        Log_Printf(LOG_WARN, "[EN] Packet is not for me.");
+        Log_Printf(LOG_INFO, "[EN] Packet is not for me.");
         enet_rx_buffer.count = -1;
     }
     if (tx_eop) {
@@ -535,7 +535,7 @@ static void enet_rx(void) {
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
                     /* Go back to waiting state */
                 } else if (enet_rx_buffer.size>0) {
-                    Log_Printf(LOG_WARN, "[EN] Receiving packet: Transfer not complete!");
+                    Log_Printf(LOG_EN_LEVEL, "[EN] Receiving packet: Transfer not complete!");
                     break; /* Loop in receiving state */
                 } else if (!rx_eop) {
                     Log_Printf(LOG_EN_LEVEL, "[EN] Receiving packet: Chained loopback segment complete.");
@@ -629,7 +629,7 @@ void EN_Control_Read(void) { /* 0x02006006 */
 
 void EN_RX_SavedNibble_Read(void) { /* 0x02006007 */
     IoMem_WriteByte(IoAccessCurrentAddress, saved_nibble&0x0F);
-    Log_Printf(LOG_WARN,"[EN] Receiver saved nibble read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_INFO,"[EN] Receiver saved nibble read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void EN_TX_Seq_Read(void) { /* 0x0200600e */
@@ -646,7 +646,7 @@ bool new_enet_buserror(void) {
     if (ConfigureParams.System.bTurbo) {
         if (!(enet.tx_mode&(TXMODE_TPE|TXMODE_LOOP))) {
             if (!ConfigureParams.Ethernet.bEthernetConnected || ConfigureParams.Ethernet.bTwistedPair) {
-                Log_Printf(LOG_WARN,"[EN] Receiver status read bus error!\n");
+                Log_Printf(LOG_INFO,"[EN] Receiver status read bus error!\n");
                 M68000_BusError(IoAccessCurrentAddress, BUS_ERROR_READ, BUS_ERROR_SIZE_BYTE, BUS_ERROR_ACCESS_DATA, 0);
                 return true;
             }
@@ -710,7 +710,7 @@ static void new_enet_rx(void) {
                     enet.tx_status &= ~TXSTAT_NET_BUSY;
                     /* Go back to waiting state */
                 } else if (enet_rx_buffer.size>0) {
-                    Log_Printf(LOG_WARN, "[EN] Receiving packet: Transfer not complete!");
+                    Log_Printf(LOG_EN_LEVEL, "[EN] Receiving packet: Transfer not complete!");
                     break; /* Loop in receiving state */
                 } else { /* done */
                     Log_Printf(LOG_EN_LEVEL, "[EN] Receiving packet: Transfer complete.");
@@ -767,7 +767,7 @@ static void new_enet_tx(void) {
 
 void Ethernet_RX_Handler(void) {
     if (enet.reset&EN_RESET) {
-        Log_Printf(LOG_WARN, "[EN] Stopping transmitter/receiver");
+        Log_Printf(LOG_INFO, "[EN] Stopping transmitter/receiver");
         /* Stop SLIRP/PCAP */
         if (ConfigureParams.Ethernet.bEthernetConnected) {
             enet_stop();
@@ -808,7 +808,7 @@ void enet_reset(void) {
             enet_start(enet.mac_addr);
         }
         if (!CycInt_EventPending(EVENT_ENET_RX)) {
-            Log_Printf(LOG_WARN, "[EN] Starting transmitter/receiver");
+            Log_Printf(LOG_INFO, "[EN] Starting transmitter/receiver");
             rx_state = RX_STATE_WAITING;
             CycInt_AddTimeEvent(ENET_RX_DELAY, 0, EVENT_ENET_RX);
         }

@@ -18,7 +18,7 @@ const char Tablet_fileid[] = "Previous tablet.c";
 #include "scc.h"
 #include "tablet.h"
 
-#define LOG_TABLET_LEVEL      LOG_WARN
+#define LOG_TABLET_LEVEL      LOG_INFO
 #define LOG_TABLET_DATA_LEVEL LOG_DEBUG
 
 
@@ -682,7 +682,7 @@ static void wacom_send_config(void) {
 			break;
 	}
 	
-	Log_Printf(LOG_WARN, "[Tablet] Model %s", type);
+	Log_Printf(LOG_INFO, "[Tablet] Model %s", type);
 	snprintf((char*)tablet.data, sizeof(tablet.data), "~#%s", type);
 	tablet_send_data(strlen((char*)tablet.data));
 }
@@ -762,7 +762,7 @@ static void wacom_receive(uint8_t val) {
 		Log_Printf(LOG_WARN, "[Tablet] Overflow while receiving %02x", val);
 		tablet.received--;
 	} else {
-		Log_Printf(LOG_WARN, "[Tablet] Internal error");
+		Log_Printf(LOG_ERROR, "[Tablet] Internal error");
 	}
 }
 
@@ -828,7 +828,7 @@ void tablet_pen_button(int tip, int pressed) {
 }
 
 void Tablet_Reset(void) {
-	Log_Printf(LOG_WARN, "[Tablet] Reset");
+	Log_Printf(LOG_INFO, "[Tablet] Reset");
 	
 	/* Set tablet functions */
 	switch (ConfigureParams.Tablet.nTabletType) {

@@ -200,13 +200,13 @@ static void kms_km_receive(uint32_t data) {
     /* Compare to magic key combinations */
     switch (data&KMS_MAGIC_MASK) {
         case KMS_MAGIC_RESET:
-            Log_Printf(LOG_WARN, "Keyboard initiated CPU reset!");
+            Log_Printf(LOG_INFO, "Keyboard initiated CPU reset!");
             Reset_Warm();
             return;
         case KMS_MAGIC_NMI_L:
         case KMS_MAGIC_NMI_R:
         case KMS_MAGIC_NMI_LR:
-            Log_Printf(LOG_WARN, "Keyboard initiated NMI!");
+            Log_Printf(LOG_INFO, "Keyboard initiated NMI!");
             set_interrupt(INT_NMI, SET_INT);
             return;
         default:
@@ -532,7 +532,7 @@ static void km_access(uint32_t data) {
 }
 
 static void kms_reset(void) {
-    Log_Printf(LOG_WARN, "[KMS] Reset");
+    Log_Printf(LOG_INFO, "[KMS] Reset");
 
     kms.status.sound    = 0;
     kms.status.km       = 0;

@@ -96,7 +96,7 @@ void enet_pcap_input(uint8_t *pkt, int pkt_len) {
         Log_Printf(LOG_EN_PCAP_LEVEL, "[PCAP] Input packet with %i bytes",enet_tx_buffer.size);
         host_mutex_lock(pcap_mutex);
         if (pcap_sendpacket(pcap_handle, pkt, pkt_len) < 0) {
-            Log_Printf(LOG_WARN, "[PCAP] Error: Couldn't transmit packet!");
+            Log_Printf(LOG_ERROR, "[PCAP] Error: Couldn't transmit packet!");
         }
         host_mutex_unlock(pcap_mutex);
     }
@@ -104,12 +104,12 @@ void enet_pcap_input(uint8_t *pkt, int pkt_len) {
 
 void enet_pcap_stop(void) {
     if (pcap_started) {
-        Log_Printf(LOG_WARN, "Stopping PCAP");
+        Log_Printf(LOG_INFO, "Stopping PCAP");
         pcap_started=0;
         host_thread_wait(pcap_tick_func_handle);
         host_mutex_destroy(pcap_mutex);
         while (QueuePeek(pcapq)>0) {
-            Log_Printf(LOG_WARN, "Flushing PCAP queue");
+            Log_Printf(LOG_INFO, "Flushing PCAP queue");
             free(QueueDelete(pcapq));
         }
         QueueDestroy(pcapq);
@@ -129,7 +129,7 @@ void enet_pcap_start(uint8_t *mac) {
     bpf_u_int32 net = 0xffffffff;
 
     if (!pcap_started) {
-        Log_Printf(LOG_WARN, "Starting PCAP (%02x:%02x:%02x:%02x:%02x:%02x)",
+        Log_Printf(LOG_INFO, "Starting PCAP (%02x:%02x:%02x:%02x:%02x:%02x)",
                    mac[0],mac[1],mac[2],mac[3],mac[4],mac[5]);
         
 #if 0
@@ -138,28 +138,28 @@ void enet_pcap_start(uint8_t *mac) {
         dev = ConfigureParams.Ethernet.szInterfaceName;
 #endif
         if (dev == NULL) {
-            Log_Printf(LOG_WARN, "[PCAP] Error: Couldn't find device: %s", errbuf);
+            Log_Printf(LOG_ERROR, "[PCAP] Error: Couldn't find device: %s", errbuf);
             return;
         }
-        Log_Printf(LOG_WARN, "Device: %s", dev);
+        Log_Printf(LOG_INFO, "[PCAP] Device: %s", dev);
         
         pcap_handle = pcap_open_live(dev, 1518, 1, 1, errbuf);
         
         if (pcap_handle == NULL) {
-            Log_Printf(LOG_WARN, "[PCAP] Error: Couldn't open device %s: %s", dev, errbuf);
+            Log_Printf(LOG_ERROR, "[PCAP] Error: Couldn't open device %s: %s", dev, errbuf);
             return;
         }
         
         pcap_set_immediate_mode(pcap_handle, 1);
         
         if (pcap_getnonblock(pcap_handle, errbuf) == 0) {
-            Log_Printf(LOG_WARN, "[PCAP] Setting interface to non-blocking mode.");
+            Log_Printf(LOG_INFO, "[PCAP] Setting interface to non-blocking mode.");
             if (pcap_setnonblock(pcap_handle, 1, errbuf) != 0) {
-                Log_Printf(LOG_WARN, "[PCAP] Error: Couldn't set interface to non-blocking mode: %s", errbuf);
+                Log_Printf(LOG_ERROR, "[PCAP] Error: Couldn't set interface to non-blocking mode: %s", errbuf);
                 return;
             }
         } else {
-            Log_Printf(LOG_WARN, "[PCAP] Error: Unexpected error: %s", errbuf);
+            Log_Printf(LOG_ERROR, "[PCAP] Error: Unexpected error: %s", errbuf);
             return;
         }
         
@@ -169,10 +169,10 @@ void enet_pcap_start(uint8_t *mac) {
                  mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 
         if (pcap_compile(pcap_handle, &fp, filter_exp, 0, net) == -1) {
-            Log_Printf(LOG_WARN, "[PCAP] Warning: Couldn't parse filter %s: %s", filter_exp, pcap_geterr(pcap_handle));
+            Log_Printf(LOG_ERROR, "[PCAP] Warning: Couldn't parse filter %s: %s", filter_exp, pcap_geterr(pcap_handle));
         } else {
             if (pcap_setfilter(pcap_handle, &fp) == -1) {
-                Log_Printf(LOG_WARN, "[PCAP] Warning: Couldn't install filter %s: %s", filter_exp, pcap_geterr(pcap_handle));
+                Log_Printf(LOG_ERROR, "[PCAP] Warning: Couldn't install filter %s: %s", filter_exp, pcap_geterr(pcap_handle));
             }
         }
 #endif

@@ -76,7 +76,7 @@ static void tmc_scr1_reset(void) {
 		case MEMORY_100NS: memory_speed = 0xD0; break;
 		case MEMORY_80NS:  memory_speed = 0xE0; break;
 		case MEMORY_60NS:  memory_speed = 0xF0; break;
-		default: Log_Printf(LOG_WARN, "Turbo SCR1 error: unknown memory speed\n"); break;
+		default: Log_Printf(LOG_ERROR, "Turbo SCR1 error: unknown memory speed\n"); break;
 	}
 	tmc.scr1 = ((memory_speed&0xF0)|(cpu_speed&0x07));
 	if (ConfigureParams.System.nMachineType == NEXT_CUBE040) {
@@ -118,19 +118,19 @@ static void tmc_void_write(uint8_t val) {
 
 /* TMC SCR1 */
 static uint8_t tmc_scr1_read0(void) {
-	Log_Printf(LOG_WARN,"[TMC] SCR1 read at $0x2200000 PC=$%08x\n",m68k_getpc());
+	Log_Printf(LOG_INFO,"[TMC] SCR1 read at $0x2200000 PC=$%08x\n",m68k_getpc());
 	return (tmc.scr1>>24);
 }
 static uint8_t tmc_scr1_read1(void) {
-	Log_Printf(LOG_WARN,"[TMC] SCR1 read at $0x2200001 PC=$%08x\n",m68k_getpc());
+	Log_Printf(LOG_INFO,"[TMC] SCR1 read at $0x2200001 PC=$%08x\n",m68k_getpc());
 	return (tmc.scr1>>16);
 }
 static uint8_t tmc_scr1_read2(void) {
-	Log_Printf(LOG_WARN,"[TMC] SCR1 read at $0x2200002 PC=$%08x\n",m68k_getpc());
+	Log_Printf(LOG_INFO,"[TMC] SCR1 read at $0x2200002 PC=$%08x\n",m68k_getpc());
 	return (tmc.scr1>>8);
 }
 static uint8_t tmc_scr1_read3(void) {
-	Log_Printf(LOG_WARN,"[TMC] SCR1 read at $0x2200003 PC=$%08x\n",m68k_getpc());
+	Log_Printf(LOG_INFO,"[TMC] SCR1 read at $0x2200003 PC=$%08x\n",m68k_getpc());
 	return tmc.scr1;
 }
 
@@ -160,14 +160,14 @@ static void tmc_ctrl_write2(uint8_t val) {
 	val &= ~0x04; /* no parity memory */
 	
 	if ((tmc.control&0x00000100) && !(val&01)) {
-		Log_Printf(LOG_WARN,"[TMC] Disable local only");
+		Log_Printf(LOG_INFO,"[TMC] Disable local only");
 	} else if (!(tmc.control&0x00000100) && (val&0x01)) {
-		Log_Printf(LOG_WARN,"[TMC] Enable local only");
+		Log_Printf(LOG_INFO,"[TMC] Enable local only");
 	}
 	if ((tmc.control&0x00000200) && !(val&0x02)) {
-		Log_Printf(LOG_WARN,"[TMC] Disable ROM local");
+		Log_Printf(LOG_INFO,"[TMC] Disable ROM local");
 	} else if (!(tmc.control&0x00000200) && (val&0x02)) {
-		Log_Printf(LOG_WARN,"[TMC] Enable ROM local");
+		Log_Printf(LOG_INFO,"[TMC] Enable ROM local");
 	}
 	tmc.control &= 0xFFFF00FF;
 	tmc.control |= (val&0xFF)<<8;
@@ -188,10 +188,10 @@ static void tmc_nmi_write3(uint8_t val) {
 	tmc.nmi = val & 0x01;
 	
 	if (tmc.nmi & TMC_NMI) {
-		Log_Printf(LOG_WARN,"[TMC] Enable NMI");
+		Log_Printf(LOG_INFO,"[TMC] Enable NMI");
 		set_interrupt(INT_NMI, SET_INT);
 	} else {
-		Log_Printf(LOG_WARN,"[TMC] Disable NMI");
+		Log_Printf(LOG_INFO,"[TMC] Disable NMI");
 		set_interrupt(INT_NMI, RELEASE_INT);
 	}
 }

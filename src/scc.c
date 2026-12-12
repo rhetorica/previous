@@ -283,7 +283,7 @@ void SCC_Host_SetExitText(const char *text) {
     if (scc_exit_len < sizeof(scc_exit_text)) {
         memcpy(scc_exit_text, text, scc_exit_len + 1);
     } else {
-        Log_Printf(LOG_WARN, "[SCC] Exit text too long");
+        Log_Printf(LOG_ERROR, "[SCC] Exit text too long");
         scc_exit_text[0] = '\0';
         scc_exit_len = 0;
     }
@@ -296,7 +296,7 @@ static void scc_host_match_output(int ch, uint8_t val) {
     /* Simple restartable match. Good enough for marker strings. */
     if (val == scc_exit_text[*pos]) {
         if (++*pos == scc_exit_len) {
-            Log_Printf(LOG_WARN, "[SCC] Exit text seen on channel %c", 'A' + ch);
+            Log_Printf(LOG_INFO, "[SCC] Exit text seen on channel %c", 'A' + ch);
             scc_exit_len = 0;
             Main_RequestQuit(false, QUIT_OK);
         }
@@ -311,7 +311,7 @@ static bool scc_host_match_input(int ch, uint8_t val) {
     if (listen[ch]) {
         listen[ch] = false;
         if (val == 'x') {
-            Log_Printf(LOG_WARN, "[SCC] Quit sequence received on channel %c", 'A' + ch);
+            Log_Printf(LOG_INFO, "[SCC] Quit sequence received on channel %c", 'A' + ch);
             Main_RequestQuit(false, QUIT_OK);
             return false;
         }
@@ -333,7 +333,7 @@ static void scc_write_to_host(int ch, uint8_t val) {
             nb = write(scc_host_fd[ch][SCC_TX], &val, 1);
         } while (nb < 0 && errno == EINTR);
         if (nb < 0 && errno != EAGAIN) {
-            Log_Printf(LOG_WARN, "[SCC] Channel %c: Write failed (%s)", 'A' + ch, strerror(errno));
+            Log_Printf(LOG_ERROR, "[SCC] Channel %c: Write failed (%s)", 'A' + ch, strerror(errno));
         }
     }
     if (scc_exit_len) {
@@ -623,7 +623,7 @@ static void scc_release_interrupt(uint8_t intr) {
 
 /* Reset functions */
 static void scc_channel_reset(int ch) {
-    Log_Printf(LOG_WARN, "[SCC] Reset channel %c\n", ch?'B':'A');
+    Log_Printf(LOG_INFO, "[SCC] Reset channel %c\n", ch?'B':'A');
     
     scc[ch].wreg[0] = 0x00;
     scc[ch].wreg[1] &= ~0xDB;
