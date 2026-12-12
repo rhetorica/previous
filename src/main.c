@@ -87,7 +87,7 @@ void Main_SpeedReset(void) {
 	lastRT     = realTime;
 	lastCycles = nCyclesMainCounter;
 
-	Log_Printf(LOG_WARN, "Realtime mode %s.\n", ConfigureParams.System.bRealtime ? "enabled" : "disabled");
+	Log_Printf(LOG_INFO, "Realtime mode %s.\n", ConfigureParams.System.bRealtime ? "enabled" : "disabled");
 }
 
 const char* Main_SpeedMsg(void) {
@@ -134,7 +134,7 @@ bool Main_PauseEmulation(bool visualize) {
 #ifndef ENABLE_RENDERING_THREAD
 	/* Wait until 68k thread is paused */
 	if (host_semaphore_wait_timeout(pauseFlag, 1000))
-		Log_Printf(LOG_WARN, "Warning: Pause flag timeout!");
+		Log_Printf(LOG_ERROR, "Warning: Pause flag timeout!");
 #endif
 	Timing_Pause(true);
 	Sound_Pause(true);
@@ -188,7 +188,7 @@ bool Main_UnPauseEmulation(void) {
  */
 void Main_HaltDialog(void) {
 	Main_PauseEmulation(true);
-	Log_Printf(LOG_WARN, "Fatal error: CPU halted!");
+	Log_Printf(LOG_ERROR, "Fatal error: CPU halted!");
 	if (!Dialog_Query("Fatal error: CPU halted!\n\nPress OK to restart CPU or cancel to quit.")) {
 		Main_RequestQuit(false, QUIT_CPU_HALT);
 	}
@@ -258,10 +258,10 @@ void Main_SetExitFile(const char *path) {
  */
 static void Main_CheckRunLimits(void) {
 	if (sExitFile && File_Exists(sExitFile)) {
-		Log_Printf(LOG_WARN, "Exit file '%s' found, quitting.\n", sExitFile);
+		Log_Printf(LOG_INFO, "Exit file '%s' found, quitting.\n", sExitFile);
 		Main_RequestQuit(false, QUIT_OK);
 	} else if (nRunTimeout && difftime(time(NULL), tRunStart) >= nRunTimeout) {
-		Log_Printf(LOG_WARN, "Timeout of %d seconds reached, quitting.\n", nRunTimeout);
+		Log_Printf(LOG_INFO, "Timeout of %d seconds reached, quitting.\n", nRunTimeout);
 		Main_RequestQuit(false, QUIT_TIMEOUT);
 	}
 }

@@ -324,10 +324,10 @@ static void oldrtc_put_clock(uint8_t addr, uint8_t val) {
             rtc.clkctrl = val;
             if (changed&RTC_START) {
                 if (rtc.clkctrl&RTC_START) {
-                    Log_Printf(LOG_WARN, "[RTC] Start clock");
+                    Log_Printf(LOG_INFO, "[RTC] Start clock");
                     oldrtc_set_time();
                 } else {
-                    Log_Printf(LOG_WARN, "[RTC] Stop clock");
+                    Log_Printf(LOG_INFO, "[RTC] Stop clock");
                 }
             }
             if (changed&RTC_LINE) {
@@ -338,7 +338,7 @@ static void oldrtc_put_clock(uint8_t addr, uint8_t val) {
             changed ^= rtc.intctrl;
             rtc.intctrl = val;
             if (rtc.intctrl&RTC_POWERDOWN) {
-                Log_Printf(LOG_WARN, "[RTC] Power down!");
+                Log_Printf(LOG_INFO, "[RTC] Power down!");
                 Main_RequestQuit(false, QUIT_OK);
                 return;
             }
@@ -356,7 +356,7 @@ static void oldrtc_put_clock(uint8_t addr, uint8_t val) {
         default: break;
     }
     if ((addr&RTC_ADDR_MASK) <= 0x26) {
-        Log_Printf(LOG_WARN,"[RTC] setting %s to %02x",rtc_treg_name[addr&7],val);
+        Log_Printf(LOG_INFO,"[RTC] setting %s to %02x",rtc_treg_name[addr&7],val);
     }
 }
 
@@ -628,16 +628,16 @@ static void newrtc_put_clock(uint8_t addr, uint8_t val) {
             changed ^= newrtc.control;
             newrtc.control = val;
             if (newrtc.control&NRTC_POWERDOWN) {
-                Log_Printf(LOG_WARN, "[RTC] Power down!");
+                Log_Printf(LOG_INFO, "[RTC] Power down!");
                 Main_RequestQuit(false, QUIT_OK);
                 return;
             }
             if (changed&NRTC_START) {
                 if (newrtc.control&RTC_START) {
-                    Log_Printf(LOG_WARN, "[RTC] Start clock");
+                    Log_Printf(LOG_INFO, "[RTC] Start clock");
                     Timing_SetUnixTime(newrtc.timecntr);
                 } else {
-                    Log_Printf(LOG_WARN, "[RTC] Stop clock");
+                    Log_Printf(LOG_INFO, "[RTC] Stop clock");
                 }
             }
             if (changed&NRTC_AR) {
@@ -825,7 +825,7 @@ static void rtc_check_time(void) {
 
 /* ---------------------- RTC reset ---------------------- */
 void RTC_Reset(void) {
-    Log_Printf(LOG_WARN, "[RTC] Reset");
+    Log_Printf(LOG_INFO, "[RTC] Reset");
     rtc.clkctrl = newrtc.control = RTC_START;
     rtc_check_time();
     nvram_init();
@@ -1099,9 +1099,9 @@ void nvram_checksum(int force) {
     if (force) {
         rtc.ram[30]=(sum&0xFF00)>>8;
         rtc.ram[31]=(sum&0xFF);
-        Log_Printf(LOG_WARN,"Forcing RTC checksum to %x %x",rtc.ram[30],rtc.ram[31]);
+        Log_Printf(LOG_INFO,"Forcing RTC checksum to %x %x",rtc.ram[30],rtc.ram[31]);
     } else {
-        Log_Printf(LOG_WARN,"Check RTC checksum to %x %x %x %x",
+        Log_Printf(LOG_INFO,"Check RTC checksum to %x %x %x %x",
                    rtc.ram[30],(sum&0xFF00)>>8,
                    rtc.ram[31],(sum&0xFF));
     }

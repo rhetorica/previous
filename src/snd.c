@@ -203,7 +203,7 @@ static int snd_send_samples(uint8_t* buf, int len) {
             len *= 2;
             break;
         default:
-            Log_Printf(LOG_WARN, "[Sound] Error: Unknown sound output mode!");
+            Log_Printf(LOG_ERROR, "[Sound] Error: Unknown sound output mode!");
             return 0;
     }
     snd_adjust_volume_and_deemphasis(buf, len);
@@ -268,12 +268,12 @@ static void snd_save_volume_reg(void) {
         vol_data = SND_MAX_VOL;
     }
     if (chan_lr & 1) {
-        Log_Printf(LOG_WARN, "[Sound] Setting gain of left channel to %d dB", (int)vol_data * -2);
+        Log_Printf(LOG_INFO, "[Sound] Setting gain of left channel to %d dB", (int)vol_data * -2);
         sndout_state.attenuation[0] = vol_data;
         sndout_state.volume[0] = snd_get_volume_factor(vol_data);
     }
     if (chan_lr & 2) {
-        Log_Printf(LOG_WARN, "[Sound] Setting gain of right channel to %d dB", (int)vol_data * -2);
+        Log_Printf(LOG_INFO, "[Sound] Setting gain of right channel to %d dB", (int)vol_data * -2);
         sndout_state.attenuation[1] = vol_data;
         sndout_state.volume[1] = snd_get_volume_factor(vol_data);
     }
@@ -323,36 +323,36 @@ static bool sound_dsp_active    = false;
 
 static void sound_unpause(void) {
     if (!sound_output_inited && ConfigureParams.Sound.bEnableSound) {
-        Log_Printf(LOG_WARN, "[Sound] Initialising output.");
+        Log_Printf(LOG_INFO, "[Sound] Initialising output.");
         Audio_Output_Init(2, SND_CDDA_FREQUENCY);
         sound_output_inited = true;
     }
     if (sound_output_active && sound_output_inited) {
-        Log_Printf(LOG_WARN, "[Sound] Starting output.");
+        Log_Printf(LOG_INFO, "[Sound] Starting output.");
         Audio_Output_Enable(true);
     }
     if (sound_input_active && ConfigureParams.Sound.bEnableSound) {
-        Log_Printf(LOG_WARN, "[Sound] Starting input.");
+        Log_Printf(LOG_INFO, "[Sound] Starting input.");
         Audio_Input_InitAndEnable(1, SND_CODEC_FREQUENCY);
     }
     if (sound_dsp_active && ConfigureParams.Sound.bEnableSound) {
-        Log_Printf(LOG_WARN, "[Sound] Starting DSP input.");
+        Log_Printf(LOG_INFO, "[Sound] Starting DSP input.");
         Audio_DSP_InitAndEnable(2, SND_CDDA_FREQUENCY);
     }
 }
 
 static void sound_pause(void) {
     if (sound_output_inited) {
-        Log_Printf(LOG_WARN, "[Sound] Uninitialising output.");
+        Log_Printf(LOG_INFO, "[Sound] Uninitialising output.");
         sound_output_inited = false;
         Audio_Output_UnInit();
     }
     if (sound_input_active) {
-        Log_Printf(LOG_WARN, "[Sound] Stopping input.");
+        Log_Printf(LOG_INFO, "[Sound] Stopping input.");
         Audio_Input_UnInit();
     }
     if (sound_dsp_active) {
-        Log_Printf(LOG_WARN, "[Sound] Stopping DSP input.");
+        Log_Printf(LOG_INFO, "[Sound] Stopping DSP input.");
         Audio_DSP_UnInit();
     }
 }
@@ -512,7 +512,7 @@ void SND_In_Handler(void) {
     /* Process 256 samples at a time and then sync */
     while (count < 256) {
         if (Audio_Input_Buffer_Get(&sample) < 0) {
-            Log_Printf(LOG_WARN, "[Sound] Waiting for sound input data");
+            Log_Printf(LOG_INFO, "[Sound] Waiting for sound input data");
             count = 256; /* Long delay */
             break;
         }
@@ -533,7 +533,7 @@ void SND_In_Handler(void) {
     
     /* If we accumulated too much data write it fast */
     if (Audio_Input_Buffer_Size() > 8192) { /* this is 4096 ulaw samples equaling about 0.5 seconds */
-        Log_Printf(LOG_WARN, "[Sound] Writing input data fast");
+        Log_Printf(LOG_INFO, "[Sound] Writing input data fast");
         count = 16; /* Short delay */
     }
     

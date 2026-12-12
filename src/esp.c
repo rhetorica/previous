@@ -161,11 +161,11 @@ static uint8_t mode_dma;
 /* ESP DMA control and status registers */
 void ESP_DMA_CTRL_Read(void) {
     IoMem_WriteByte(IoAccessCurrentAddress, esp_dma.control);
-    Log_Printf(LOG_ESPDMA_LEVEL,"ESP DMA control read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPDMA_LEVEL,"[ESP] DMA control read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_DMA_CTRL_Write(void) {
-    Log_Printf(LOG_ESPDMA_LEVEL,"ESP DMA control write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPDMA_LEVEL,"[ESP] DMA control write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
     esp_dma.control = IoMem_ReadByte(IoAccessCurrentAddress);
         
     if (esp_dma.control&ESPCTRL_FLUSH) {
@@ -224,20 +224,20 @@ void ESP_DMA_CTRL_Write(void) {
 
 void ESP_DMA_FIFO_STAT_Read(void) {
     IoMem_WriteByte(IoAccessCurrentAddress, esp_dma.status);
-    Log_Printf(LOG_ESPDMA_LEVEL,"ESP DMA FIFO status read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPDMA_LEVEL,"[ESP] DMA FIFO status read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_DMA_FIFO_STAT_Write(void) {
-    Log_Printf(LOG_ESPDMA_LEVEL,"ESP DMA FIFO status write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPDMA_LEVEL,"[ESP] DMA FIFO status write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
     esp_dma.status = IoMem_ReadByte(IoAccessCurrentAddress);
 }
 
 void ESP_DMA_set_status(void) { /* this is just a guess */
     if ((esp_dma.status&ESPSTAT_STATE_MASK) == ESPSTAT_STATE_D0S1) {
-        Log_Printf(LOG_DEBUG,"DMA in buffer 0, SCSI in buffer 1\n");
+        Log_Printf(LOG_DEBUG,"[ESP] DMA in buffer 0, SCSI in buffer 1\n");
         esp_dma.status = (esp_dma.status&~ESPSTAT_STATE_MASK)|ESPSTAT_STATE_D1S0;
     } else {
-        Log_Printf(LOG_DEBUG,"DMA in buffer 1, SCSI in buffer 0\n");
+        Log_Printf(LOG_DEBUG,"[ESP] DMA in buffer 1, SCSI in buffer 0\n");
         esp_dma.status = (esp_dma.status&~ESPSTAT_STATE_MASK)|ESPSTAT_STATE_D0S1;
     }
 }
@@ -246,57 +246,57 @@ void ESP_DMA_set_status(void) { /* this is just a guess */
 /* ESP Registers */
 void ESP_TransCountL_Read(void) { /* 0x02014000 */
     IoMem_WriteByte(IoAccessCurrentAddress, esp_counter&0xFF);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP TransCountL read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] TransCountL read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_TransCountL_Write(void) {
     writetranscountl = IoMem_ReadByte(IoAccessCurrentAddress);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP TransCountL write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] TransCountL write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_TransCountH_Read(void) { /* 0x02014001 */
     IoMem_WriteByte(IoAccessCurrentAddress, (esp_counter>>8)&0xFF);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP TransCoundH read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] TransCoundH read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_TransCountH_Write(void) {
     writetranscounth = IoMem_ReadByte(IoAccessCurrentAddress);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP TransCountH write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] TransCountH write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_FIFO_Read(void) { /* 0x02014002 */
     IoMem_WriteByte(IoAccessCurrentAddress, esp_fifo_read());
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP FIFO read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] FIFO read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_FIFO_Write(void) {
     esp_fifo_write(IoMem_ReadByte(IoAccessCurrentAddress));
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP FIFO write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] FIFO write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_Command_Read(void) { /* 0x02014003 */
     IoMem_WriteByte(IoAccessCurrentAddress, command[0]);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP Command read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] Command read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_Command_Write(void) {
     esp_command_write(IoMem_ReadByte(IoAccessCurrentAddress));
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP Command write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] Command write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_Status_Read(void) { /* 0x02014004 */
     IoMem_WriteByte(IoAccessCurrentAddress, (status&STAT_MASK)|(SCSIbus.phase&STAT_PHASE));
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP Status read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] Status read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_SelectBusID_Write(void) {
     selectbusid = IoMem_ReadByte(IoAccessCurrentAddress);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP SelectBusID write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] SelectBusID write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_IntStatus_Read(void) { /* 0x02014005 */
     IoMem_WriteByte(IoAccessCurrentAddress, intstatus);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP IntStatus read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] IntStatus read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
     
     if (status&STAT_INT) {
             intstatus = 0x00;
@@ -308,47 +308,47 @@ void ESP_IntStatus_Read(void) { /* 0x02014005 */
 
 void ESP_SelectTimeout_Write(void) {
     selecttimeout = IoMem_ReadByte(IoAccessCurrentAddress);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP SelectTimeout write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] SelectTimeout write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_SeqStep_Read(void) { /* 0x02014006 */
     IoMem_WriteByte(IoAccessCurrentAddress, seqstep);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP SeqStep read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] SeqStep read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_SyncPeriod_Write(void) {
     syncperiod = IoMem_ReadByte(IoAccessCurrentAddress);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP SyncPeriod write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] SyncPeriod write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_FIFOflags_Read(void) { /* 0x02014007 */
     IoMem_WriteByte(IoAccessCurrentAddress, fifoflags);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP FIFOflags read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] FIFOflags read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_SyncOffset_Write(void) {
     syncoffset = IoMem_ReadByte(IoAccessCurrentAddress);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP SyncOffset write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] SyncOffset write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_Configuration_Read(void) { /* 0x02014008 */
     IoMem_WriteByte(IoAccessCurrentAddress, configuration);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP Configuration read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] Configuration read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_Configuration_Write(void) {
     configuration = IoMem_ReadByte(IoAccessCurrentAddress);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP Configuration write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] Configuration write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_ClockConv_Write(void) { /* 0x02014009 */
     clockconv = IoMem_ReadByte(IoAccessCurrentAddress);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP ClockConv write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] ClockConv write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_Test_Write(void) { /* 0x0201400a */
     esptest = IoMem_ReadByte(IoAccessCurrentAddress);
-    Log_Printf(LOG_ESPREG_LEVEL,"ESP Test write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_ESPREG_LEVEL,"[ESP] Test write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 /* System reads this register to check if we use old or new SCSI controller.
@@ -356,20 +356,20 @@ void ESP_Test_Write(void) { /* 0x0201400a */
 void ESP_Conf2_Read(void) { /* 0x0201400b */
     if (ConfigureParams.System.nSCSI == NCR53C90)
         IoMem_WriteByte(IoAccessCurrentAddress, 0x00);
-    Log_Printf(LOG_WARN,"ESP Configuration 2 read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_INFO,"[ESP] Configuration 2 read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_Conf2_Write(void) {
-    Log_Printf(LOG_WARN,"ESP Configuration 2 write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_INFO,"[ESP] Configuration 2 write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_Unknown_Read(void) { /* 0x0201400c to 0x0201400f */
     IoMem_WriteByte(IoAccessCurrentAddress, 0x01); /* confirmed for 0x0201400c */
-    Log_Printf(LOG_WARN,"ESP Unknown read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_INFO,"[ESP] Unknown read at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 void ESP_Unknown_Write(void) {
-    Log_Printf(LOG_WARN,"ESP Unknown write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
+    Log_Printf(LOG_INFO,"[ESP] Unknown write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
 }
 
 
@@ -438,30 +438,30 @@ uint8_t esp_fifo_read(void) {
             fifo[i]=fifo[i+1];
         fifo[ESP_FIFO_SIZE-1] = 0x00;
         fifoflags--;
-        Log_Printf(LOG_ESPFIFO_LEVEL,"ESP FIFO: Reading byte, val=%02x, size = %i", val, fifoflags);
+        Log_Printf(LOG_ESPFIFO_LEVEL,"[ESP] FIFO: Reading byte, val=%02x, size = %i", val, fifoflags);
     } else if (esp_dma_not_ready()) {
         val = SCSIdisk_Send_Data();
         esp_counter--;
         if (esp_transfer_done(true)) {
             esp_io_state = ESP_IO_STATE_DONE;
         }
-        Log_Printf(LOG_WARN, "ESP FIFO: PIO disk read, val=%02x",val);
+        Log_Printf(LOG_INFO, "[ESP] FIFO: PIO disk read, val=%02x",val);
     } else {
         val = 0x00;
-        Log_Printf(LOG_WARN, "ESP FIFO read: FIFO is empty!\n");
+        Log_Printf(LOG_WARN, "[ESP] FIFO read: FIFO is empty!\n");
     }
     return val;
 }
 
 void esp_fifo_write(uint8_t val) {
     if (fifoflags==ESP_FIFO_SIZE) {
-        Log_Printf(LOG_WARN, "ESP FIFO write: FIFO overflow! Top of FIFO overwritten\n");
+        Log_Printf(LOG_WARN, "[ESP] FIFO write: FIFO overflow! Top of FIFO overwritten\n");
         fifo[fifoflags-1] = val;
         status |= STAT_GE;
     } else {
         fifoflags++;
         fifo[fifoflags-1] = val;
-        Log_Printf(LOG_ESPFIFO_LEVEL,"ESP FIFO: Writing byte %i, val=%02x", fifoflags-1, fifo[fifoflags-1]);
+        Log_Printf(LOG_ESPFIFO_LEVEL,"[ESP] FIFO: Writing byte %i, val=%02x", fifoflags-1, fifo[fifoflags-1]);
     }
 }
 
@@ -476,12 +476,12 @@ void esp_fifo_clear(void) {
 /* Functions for handling dual ranked command register */
 void esp_command_write(uint8_t cmd) {
     if ((command[1]&CMD_CMD)==CMD_RESET && (cmd&CMD_CMD)!=CMD_NOP) {
-        Log_Printf(LOG_WARN, "ESP command write: Chip reset in command register, not executing command.\n");
+        Log_Printf(LOG_WARN, "[ESP] Command write: Chip reset in command register, not executing command.\n");
     } else {
         command[1] = cmd;
         
         if (esp_cmd_state&ESP_CMD_WAITING) {
-            Log_Printf(LOG_WARN, "ESP command write: Error! Top of command register overwritten.\n");
+            Log_Printf(LOG_WARN, "[ESP] Command write: Error! Top of command register overwritten.\n");
             status |= STAT_GE;
         }
     }
@@ -526,7 +526,7 @@ void esp_start_command(uint8_t cmd) {
         if ((esp_state==TARGET && !(cmd&CMD_TYP_TGT)) ||
             (esp_state==INITIATOR && !(cmd&CMD_TYP_INR)) ||
             (esp_state==DISCONNECTED && !(cmd&CMD_TYP_DIS))) {
-            Log_Printf(LOG_WARN, "ESP Command: Illegal command for actual ESP state ($%02X)!\n",cmd);
+            Log_Printf(LOG_WARN, "[ESP] Command: Illegal command for actual ESP state ($%02X)!\n",cmd);
             esp_command_clear();
             intstatus |= INTR_ILL;
             CycInt_AddTimeEvent(ESP_DELAY, 20, EVENT_ESP_INTERRUPT);
@@ -550,65 +550,65 @@ void esp_start_command(uint8_t cmd) {
     switch (cmd & CMD_CMD) {
             /* Miscellaneous */
         case CMD_NOP:
-            Log_Printf(LOG_ESPCMD_LEVEL, "ESP Command: NOP\n");
+            Log_Printf(LOG_ESPCMD_LEVEL, "[ESP] Command: NOP\n");
             esp_finish_command();
             break;
         case CMD_FLUSH:
-            Log_Printf(LOG_ESPCMD_LEVEL,"ESP Command: flush FIFO\n");
+            Log_Printf(LOG_ESPCMD_LEVEL,"[ESP] Command: flush FIFO\n");
             esp_flush_fifo();
             break;
         case CMD_RESET:
-            Log_Printf(LOG_ESPCMD_LEVEL,"ESP Command: reset chip\n");
+            Log_Printf(LOG_ESPCMD_LEVEL,"[ESP] Command: reset chip\n");
             esp_reset_hard();
             break;
         case CMD_BUSRESET:
-            Log_Printf(LOG_ESPCMD_LEVEL, "ESP Command: reset SCSI bus\n");
+            Log_Printf(LOG_ESPCMD_LEVEL, "[ESP] Command: reset SCSI bus\n");
             esp_bus_reset();
             break;
             /* Disconnected */
         case CMD_RESEL:
-            Log_Printf(LOG_WARN, "ESP Command: reselect sequence\n");
+            Log_Printf(LOG_WARN, "[ESP] Command: reselect sequence\n");
             abort();
             break;
         case CMD_SEL:
-            Log_Printf(LOG_ESPCMD_LEVEL, "ESP Command: select without ATN sequence\n");
+            Log_Printf(LOG_ESPCMD_LEVEL, "[ESP] Command: select without ATN sequence\n");
             esp_select(false);
             break;
         case CMD_SELATN:
-            Log_Printf(LOG_ESPCMD_LEVEL, "ESP Command: select with ATN sequence\n");
+            Log_Printf(LOG_ESPCMD_LEVEL, "[ESP] Command: select with ATN sequence\n");
             esp_select(true);
             break;
         case CMD_SELATNS:
-            Log_Printf(LOG_WARN, "ESP Command: select with ATN and stop sequence\n");
+            Log_Printf(LOG_WARN, "[ESP] Command: select with ATN and stop sequence\n");
             abort();
             break;
         case CMD_ENSEL:
-            Log_Printf(LOG_ESPCMD_LEVEL, "ESP Command: enable selection/reselection\n");
+            Log_Printf(LOG_ESPCMD_LEVEL, "[ESP] Command: enable selection/reselection\n");
             esp_finish_command(); /* Our disk doesn't do reselections */
             break;
         case CMD_DISSEL:
-            Log_Printf(LOG_WARN, "ESP Command: disable selection/reselection\n");
+            Log_Printf(LOG_WARN, "[ESP] Command: disable selection/reselection\n");
             abort();
             break;
             /* Initiator */
         case CMD_TI:
-            Log_Printf(LOG_ESPCMD_LEVEL, "ESP Command: transfer information\n");
+            Log_Printf(LOG_ESPCMD_LEVEL, "[ESP] Command: transfer information\n");
             esp_transfer_info();
             break;
         case CMD_ICCS:
-            Log_Printf(LOG_ESPCMD_LEVEL, "ESP Command: initiator command complete sequence\n");
+            Log_Printf(LOG_ESPCMD_LEVEL, "[ESP] Command: initiator command complete sequence\n");
             esp_initiator_command_complete();
             break;
         case CMD_MSGACC:
-            Log_Printf(LOG_ESPCMD_LEVEL, "ESP Command: message accepted\n");
+            Log_Printf(LOG_ESPCMD_LEVEL, "[ESP] Command: message accepted\n");
             esp_message_accepted();
             break;
         case CMD_PAD:
-            Log_Printf(LOG_ESPCMD_LEVEL, "ESP Command: transfer pad\n");
+            Log_Printf(LOG_ESPCMD_LEVEL, "[ESP] Command: transfer pad\n");
             esp_transfer_pad();
             break;
         case CMD_SATN:
-            Log_Printf(LOG_WARN, "ESP Command: set ATN\n");
+            Log_Printf(LOG_WARN, "[ESP] Command: set ATN\n");
             abort();
             break;
             /* Target */
@@ -622,11 +622,11 @@ void esp_start_command(uint8_t cmd) {
         case CMD_RCOMM:
         case CMD_RDATA:
         case CMD_RCSEQ:
-            Log_Printf(LOG_WARN, "ESP Command: Target commands not emulated!\n");
+            Log_Printf(LOG_WARN, "[ESP] Command: Target commands not emulated!\n");
             abort();
             break;
         case CMD_DIS:
-            Log_Printf(LOG_WARN, "ESP Command: DISCONNECT not emulated!\n");
+            Log_Printf(LOG_WARN, "[ESP] Command: DISCONNECT not emulated!\n");
             abort();
             SCSIbus.phase = PHASE_ST;
             intstatus = INTR_DC;
@@ -634,7 +634,7 @@ void esp_start_command(uint8_t cmd) {
             break;
             
         default:
-            Log_Printf(LOG_WARN, "ESP Command: Illegal command!\n");
+            Log_Printf(LOG_WARN, "[ESP] Command: Illegal command!\n");
             esp_command_clear();
             intstatus |= INTR_ILL;
             CycInt_AddTimeEvent(ESP_DELAY, 20, EVENT_ESP_INTERRUPT);
@@ -657,7 +657,7 @@ void esp_raise_irq(void) {
             set_interrupt(INT_SCSI, SET_INT);
         }
         
-        if (LOG_ESPCMD_LEVEL == LOG_WARN) {
+        if (Log_GetFile(LOG_ESPCMD_LEVEL)) {
             printf("[ESP] Raise IRQ: state=");
             switch (esp_state) {
                 case DISCONNECTED: printf("disconnected"); break;
@@ -948,7 +948,7 @@ void esp_transfer_pad(void) {
 void esp_initiator_command_complete(void) {
     
     if (mode_dma) {
-        Log_Printf(LOG_WARN, "ESP initiator command complete via DMA not implemented!");
+        Log_Printf(LOG_WARN, "[ESP] Initiator command complete via DMA not implemented!");
         abort();
     } else {
         /* Receive status byte */
@@ -979,6 +979,6 @@ void esp_message_accepted(void) {
 }
 
 void ESP_Reset(void) {
-    Log_Printf(LOG_WARN, "[ESP] Reset");
+    Log_Printf(LOG_INFO, "[ESP] Reset");
     esp_reset_hard();
 }

@@ -439,7 +439,7 @@ void i860_cpu_device::init(void) {
     CFGS[CONF_I860_SPEED]     = CONF_STR(CONF_I860_SPEED);
     CFGS[CONF_I860_DEV]       = CONF_STR(CONF_I860_DEV);
     CFGS[CONF_I860_NO_THREAD] = CONF_STR(CONF_I860_NO_THREAD);
-    Log_Printf(LOG_WARN, "[i860] Emulator configured for %s, %d logical cores detected, %s",
+    Log_Printf(LOG_INFO, "[i860] Emulator configured for %s, %d logical cores detected, %s",
                CFGS[CONF_I860], host_num_cpus(),
                ConfigureParams.Dimension.bI860Thread ? "using seperate thread for i860" : "i860 running on m68k thread. WARNING: expect slow emulation");
     
@@ -530,7 +530,7 @@ void i860_cpu_device::init(void) {
         err = memtest(true); if(err) goto error;
         err = memtest(false); if(err) goto error;
     } else {
-        Log_Printf(LOG_WARN, "[i860] No main memory detected. NeXTdimension requires at least 4 MB of memory in bank 0.");
+        Log_Printf(LOG_ERROR, "[i860] No main memory detected. NeXTdimension requires at least 4 MB of memory in bank 0.");
     }
     
 error:

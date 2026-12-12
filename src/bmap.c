@@ -88,10 +88,10 @@ static void bmap_put(uae_u32 bmap_reg, uae_u32 val) {
     switch (bmap_reg) {
         case BMAP_RCNTL:
             if (!bmap_rom_local && (val&BMAP_LO)) {
-                Log_Printf(LOG_WARN, "[BMAP] Enable local only.");
+                Log_Printf(LOG_INFO, "[BMAP] Enable local only.");
                 bmap_rom_local = 1;
             } else if (bmap_rom_local && !(val&BMAP_LO)) {
-                Log_Printf(LOG_WARN, "[BMAP] Disable local only.");
+                Log_Printf(LOG_INFO, "[BMAP] Disable local only.");
                 bmap_rom_local = 0;
             }
             break;
@@ -104,27 +104,27 @@ static void bmap_put(uae_u32 bmap_reg, uae_u32 val) {
                 bmap_hreq_enable = 0;
             }
             if (!bmap_txdn_enable && (val&BMAP_DSP_TXD)) {
-                Log_Printf(LOG_WARN, "[BMAP] Enable DSP TXD interrupt.");
+                Log_Printf(LOG_INFO, "[BMAP] Enable DSP TXD interrupt.");
                 bmap_txdn_enable = 1;
             } else if (bmap_txdn_enable && !(val&BMAP_DSP_TXD)) {
-                Log_Printf(LOG_WARN, "[BMAP] Disable DSP TXD interrupt.");
+                Log_Printf(LOG_INFO, "[BMAP] Disable DSP TXD interrupt.");
                 bmap_txdn_enable = 0;
             }
             scr_check_dsp_interrupt();
             break;
         case BMAP_DDIR:
             if (val&BMAP_RESET) {
-                Log_Printf(LOG_WARN, "[BMAP] CPU reset.");
+                Log_Printf(LOG_INFO, "[BMAP] CPU reset.");
                 Reset_Warm();
             }
             break;
         case BMAP_DRW:
             if ((val&BMAP_TPE) != (NEXTbmap[bmap_reg]&BMAP_TPE)) {
                 if ((val&BMAP_TPE)==BMAP_TPE) {
-                    Log_Printf(LOG_WARN, "[BMAP] Switching to twisted pair ethernet.");
+                    Log_Printf(LOG_INFO, "[BMAP] Switching to twisted pair ethernet.");
                     bmap_tpe_select = 1;
                 } else if ((val&BMAP_TPE)==0) {
-                    Log_Printf(LOG_WARN, "[BMAP] Switching to thin ethernet.");
+                    Log_Printf(LOG_INFO, "[BMAP] Switching to thin ethernet.");
                     bmap_tpe_select = 0;
                 }
             }

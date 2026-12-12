@@ -397,7 +397,7 @@ static char* Grab_GetPath(const char* szName, int nCount, int nDigits) {
 			free(szPathName);
 		}
 	}
-	Log_Printf(LOG_WARN, "[Grab] Error: Maximum image count exceeded (%d)", nCount);
+	Log_Printf(LOG_ERROR, "[Grab] Error: Maximum image count exceeded (%d)", nCount);
 	
 	return NULL;
 }
@@ -423,11 +423,11 @@ static bool Grab_SaveFile(const char* szName, int nCount, int nDigits, uint8_t* 
 				result = Grab_MakeTIFF(fp, buf, format);
 			}
 			if (result == false) {
-				Log_Printf(LOG_WARN, "[Grab] Error: Could not create image file");
+				Log_Printf(LOG_ERROR, "[Grab] Error: Could not create image file");
 			}
 			File_Close(fp);
 		} else {
-			Log_Printf(LOG_WARN, "[Grab] Error: Could not open file %s", szPathName);
+			Log_Printf(LOG_ERROR, "[Grab] Error: Could not open file %s", szPathName);
 		}
 		free(szPathName);
 	}
@@ -726,7 +726,7 @@ static void Grab_CloseSoundFile(void)
 		AiffFileHndl = File_Close(AiffFileHndl);
 		
 		/* And inform user */
-		Log_Printf(LOG_WARN, "[Grab] Stopping sound record");
+		Log_Printf(LOG_INFO, "[Grab] Stopping sound record");
 		Statusbar_AddMessage("Stop saving sound to file", 0);
 	}
 }
@@ -765,19 +765,19 @@ static void Grab_OpenSoundFile(void)
 				/* Write header to file */
 				if (File_Write(AiffHeader, sizeof(AiffHeader), 0, AiffFileHndl)) {
 					bRecordingAiff = true;
-					Log_Printf(LOG_WARN, "[Grab] Starting sound record");
+					Log_Printf(LOG_INFO, "[Grab] Starting sound record");
 					Statusbar_AddMessage("Start saving sound to file", 0);
 				} else {
 					perror("[Grab] Grab_OpenSoundFile:");
 				}
 			} else {
-				Log_Printf(LOG_WARN, "[Grab] Failed to create sound file %s: ", szPathName);
+				Log_Printf(LOG_ERROR, "[Grab] Failed to create sound file %s: ", szPathName);
 			}
 			free(szPathName);
 			return;
 		}
 		
-		Log_Printf(LOG_WARN, "[Grab] Error: Maximum sound grab count exceeded (%d)", i);
+		Log_Printf(LOG_ERROR, "[Grab] Error: Maximum sound grab count exceeded (%d)", i);
 	}
 }
 

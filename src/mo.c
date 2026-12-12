@@ -476,22 +476,22 @@ void MO_Flag6_Write(void) {
 /* Register debugging */
 static void print_regs(void) {
     int i;
-    Log_Printf(LOG_WARN,"sector ID:  %02X%02X%02X",osp.tracknumh,osp.tracknuml,osp.sector_num);
-    Log_Printf(LOG_WARN,"head pos:   %04X",mo[dnum].head_pos);
-    Log_Printf(LOG_WARN,"sector cnt: %02X",osp.sector_count&0xFF);
-    Log_Printf(LOG_WARN,"intstatus:  %02X",osp.intstatus);
-    Log_Printf(LOG_WARN,"intmask:    %02X",osp.intmask);
-    Log_Printf(LOG_WARN,"ctrlr csr2: %02X",osp.ctrlr_csr2);
-    Log_Printf(LOG_WARN,"ctrlr csr1: %02X",osp.ctrlr_csr1);
-    Log_Printf(LOG_WARN,"drive csrl: %02X",osp.csrl);
-    Log_Printf(LOG_WARN,"drive csrh: %02X",osp.csrh);
-    Log_Printf(LOG_WARN,"errstat:    %02X",osp.err_stat);
-    Log_Printf(LOG_WARN,"ecc count:  %02X",osp.ecc_cnt);
-    Log_Printf(LOG_WARN,"init:       %02X",osp.init);
-    Log_Printf(LOG_WARN,"format:     %02X",osp.format);
-    Log_Printf(LOG_WARN,"mark:       %02X",osp.mark);
+    Log_Printf(LOG_INFO,"sector ID:  %02X%02X%02X",osp.tracknumh,osp.tracknuml,osp.sector_num);
+    Log_Printf(LOG_INFO,"head pos:   %04X",mo[dnum].head_pos);
+    Log_Printf(LOG_INFO,"sector cnt: %02X",osp.sector_count&0xFF);
+    Log_Printf(LOG_INFO,"intstatus:  %02X",osp.intstatus);
+    Log_Printf(LOG_INFO,"intmask:    %02X",osp.intmask);
+    Log_Printf(LOG_INFO,"ctrlr csr2: %02X",osp.ctrlr_csr2);
+    Log_Printf(LOG_INFO,"ctrlr csr1: %02X",osp.ctrlr_csr1);
+    Log_Printf(LOG_INFO,"drive csrl: %02X",osp.csrl);
+    Log_Printf(LOG_INFO,"drive csrh: %02X",osp.csrh);
+    Log_Printf(LOG_INFO,"errstat:    %02X",osp.err_stat);
+    Log_Printf(LOG_INFO,"ecc count:  %02X",osp.ecc_cnt);
+    Log_Printf(LOG_INFO,"init:       %02X",osp.init);
+    Log_Printf(LOG_INFO,"format:     %02X",osp.format);
+    Log_Printf(LOG_INFO,"mark:       %02X",osp.mark);
     for (i=0; i<7; i++) {
-        Log_Printf(LOG_WARN,"flag %i:     %02X",i+1,osp.flag[i]);
+        Log_Printf(LOG_INFO,"flag %i:     %02X",i+1,osp.flag[i]);
     }
 }
 #endif
@@ -637,7 +637,7 @@ bool fmt_match_id(uint32_t sector_id) {
         if (osp.ctrlr_csr2&MOCSR2_SECT_TIMER) {
             sector_timer++;
             if (sector_timer>SECTOR_TIMEOUT_COUNT || sector_id>fmt_id) {
-                Log_Printf(LOG_WARN, "[OSP] Sector timeout!");
+                Log_Printf(LOG_INFO, "[OSP] Sector timeout!");
                 sector_timer=0;
                 fmt_mode=FMT_MODE_IDLE;
                 osp_interrupt(MOINT_TIMEOUT);
@@ -718,7 +718,7 @@ void fmt_io(uint32_t sector_id) {
 void osp_select(int drive) {
     Log_Printf(LOG_MO_CMD_LEVEL, "[OSP] Selecting drive %i",drive);
     if (!mo[drive].connected) {
-        Log_Printf(LOG_WARN, "[OSP] Selected drive %i not connected.",drive);
+        Log_Printf(LOG_INFO, "[OSP] Selected drive %i not connected.",drive);
     }
     if (drive!=dnum && mo[drive].attn) {
         Log_Printf(LOG_WARN, "[OSP] Releasing attention during selection (drive %i).",drive);
@@ -1026,7 +1026,7 @@ void mo_write_sector(uint32_t sector_id) {
         ecc_buffer[eccout].size = 0;
         ecc_buffer[eccout].limit = MO_SECTORSIZE_DATA;
     } else {
-        Log_Printf(LOG_WARN, "MO disk %i: Incomplete write (in: size=%i limit=%i, out: size=%i limit=%i)!", dnum,
+        Log_Printf(LOG_ERROR, "MO disk %i: Incomplete write (in: size=%i limit=%i, out: size=%i limit=%i)!", dnum,
                    ecc_buffer[eccin].size, ecc_buffer[eccin].limit, ecc_buffer[eccout].size, ecc_buffer[eccout].limit);
         abort();
     }
@@ -1281,7 +1281,7 @@ bool mo_empty(void) {
 bool mo_protected(void) {
     if (mo[dnum].protected) {
         if (mo[dnum].head==ERASE_HEAD || mo[dnum].head==WRITE_HEAD) {
-            Log_Printf(LOG_WARN,"[MO] Drive command: Drive %i: Disk is write protected!\n", dnum);
+            Log_Printf(LOG_INFO,"[MO] Drive command: Drive %i: Disk is write protected!\n", dnum);
             mo[dnum].head=NO_HEAD;
             mo_set_signals_delayed(true, true, CMD_DELAY);
             return true;
@@ -1480,7 +1480,7 @@ void mo_eject_disk(int drive) {
         mo_set_signals_delayed(true, false, CMD_DELAY);
     }
 
-    Log_Printf(LOG_WARN, "MO disk %i: Eject",drive);
+    Log_Printf(LOG_INFO, "MO disk %i: Eject",drive);
     
     mo[drive].dsk=File_Close(mo[drive].dsk);;
     mo[drive].inserted=false;
@@ -1492,7 +1492,7 @@ void mo_eject_disk(int drive) {
 }
 
 void mo_insert_disk(int drive) {
-    Log_Printf(LOG_WARN, "MO disk %i: Insert %s",drive,ConfigureParams.MO.drive[drive].szImageName);
+    Log_Printf(LOG_INFO, "MO disk %i: Insert %s",drive,ConfigureParams.MO.drive[drive].szImageName);
     
     if (!ConfigureParams.MO.drive[drive].bWriteProtected) {
         mo[drive].dsk = File_Open(ConfigureParams.MO.drive[drive].szImageName, "rb+");
@@ -1502,7 +1502,7 @@ void mo_insert_disk(int drive) {
         mo[drive].dsk = File_Open(ConfigureParams.MO.drive[drive].szImageName, "rb");
         mo[drive].protected=true;
         if (mo[drive].dsk == NULL) {
-            Log_Printf(LOG_WARN, "MO disk %i: Cannot open image file %s",
+            Log_Printf(LOG_ERROR, "MO disk %i: Cannot open image file %s",
                        drive, ConfigureParams.MO.drive[drive].szImageName);
             mo[drive].inserted=false;
             mo[drive].protected=false;
@@ -1577,7 +1577,7 @@ void mo_unimplemented_cmd(void) {
 }
 
 void mo_stop(void) {
-    Log_Printf(LOG_WARN,"[MO] Stopping drive %i", dnum);
+    Log_Printf(LOG_INFO,"[MO] Stopping drive %i", dnum);
     mo[dnum].enabled=false;
     
     mo[dnum].spinning=false;
@@ -1596,7 +1596,7 @@ void mo_stop(void) {
 
 void mo_start(void) {
     if (mo[dnum].connected && !mo[dnum].enabled) {
-        Log_Printf(LOG_WARN,"[MO] Starting drive %i", dnum);
+        Log_Printf(LOG_INFO,"[MO] Starting drive %i", dnum);
         mo[dnum].enabled=true;
         mo[dnum].dstat=DS_RESET;
         mo_set_signals_delayed(true, false, 500000);
@@ -1621,7 +1621,7 @@ void mo_connect_signals(void) {
 
 void mo_set_signals(bool complete, bool attn, int drive) {
     if (drive<0) {
-        Log_Printf(LOG_WARN, "[MO] Error: No drive specified for delayed interrupt.");
+        Log_Printf(LOG_ERROR, "[MO] Error: No drive specified for delayed interrupt.");
         abort();
     }
     
@@ -1671,7 +1671,7 @@ void MO_Interrupt_Handler(void) {
 
 /* Initialize/Uninitialize MO disks */
 void MO_Reset(void) {
-    Log_Printf(LOG_WARN, "Loading magneto-optical disks:");
+    Log_Printf(LOG_INFO, "Loading magneto-optical disks:");
     
     for (dnum=0; dnum<MO_MAX_DRIVES; dnum++) {
         mo[dnum].dsk=File_Close(mo[dnum].dsk);
@@ -1703,13 +1703,13 @@ void MO_Reset(void) {
 }
 
 void MO_Insert(int drive) {
-    Log_Printf(LOG_WARN, "MO disk %i: %s",drive,ConfigureParams.MO.drive[drive].szImageName);
+    Log_Printf(LOG_INFO, "MO disk %i: %s",drive,ConfigureParams.MO.drive[drive].szImageName);
 
     mo_insert_disk(drive);
 }
 
 void MO_Eject(int drive) {
-    Log_Printf(LOG_WARN, "Unloading magneto-optical disk %i",drive);
+    Log_Printf(LOG_INFO, "Unloading magneto-optical disk %i",drive);
 
     mo_eject_disk(drive);
 }

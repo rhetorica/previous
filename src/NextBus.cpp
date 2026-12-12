@@ -180,7 +180,7 @@ extern "C" {
         for (int i = 0; i < ND_MAX_BOARDS; i++) {
             remove_board(ND_SLOT(i));
             if (ConfigureParams.Dimension.board[i].bEnabled && ConfigureParams.System.nMachineType != NEXT_STATION) {
-                Log_Printf(LOG_WARN, "[NextBus] NeXTdimension board at slot %i", ND_SLOT(i));
+                Log_Printf(LOG_INFO, "[NextBus] NeXTdimension board at slot %i", ND_SLOT(i));
                 insert_board(new NextDimension(ND_SLOT(i)));
             }
         }

@@ -188,7 +188,7 @@ static void floppy_stop(void) {
 }
 
 static void floppy_reset(void) {
-    Log_Printf(LOG_WARN,"[Floppy] Reset");
+    Log_Printf(LOG_INFO,"[Floppy] Reset");
     
     flp.dor = flp.sel = 0;
     
@@ -306,7 +306,7 @@ static void check_blocksize(int drive, uint8_t blocksize) {
 
 static void check_protection(int drive) {
     if (flpdrv[drive].protected) {
-        Log_Printf(LOG_WARN, "[Floppy] Protection error: Disk is read-only!");
+        Log_Printf(LOG_INFO, "[Floppy] Protection error: Disk is read-only!");
         flp.st[0] |= IC_ABNORMAL;
         flp.st[1] |= ST1_NW;
     }
@@ -644,9 +644,9 @@ static void floppy_specify(void) {
     Log_Printf(LOG_FLP_CMD_LEVEL, "[Floppy] Specify: %02X %02X",cmd_data[0],cmd_data[1]);
 
     if (cmd_data[1]&0x01) {
-        Log_Printf(LOG_WARN, "[Floppy] Specify: Non-DMA mode");
+        Log_Printf(LOG_INFO, "[Floppy] Specify: Non-DMA mode");
     } else {
-        Log_Printf(LOG_WARN, "[Floppy] Specify: DMA mode");
+        Log_Printf(LOG_INFO, "[Floppy] Specify: DMA mode");
     }
     flp.msr |= MSR_RQM;
 }
@@ -659,7 +659,7 @@ static void floppy_configure(void) {
     if (cmd_data[1]&0x10) {
         Log_Printf(LOG_FLP_CMD_LEVEL, "[Floppy] Configure: disable polling");
         if (CycInt_EventPending(EVENT_FLOPPY_IO)) {
-            Log_Printf(LOG_WARN, "[Floppy] Disable pending reset poll interrupt");
+            Log_Printf(LOG_INFO, "[Floppy] Disable pending reset poll interrupt");
             CycInt_RemovePendingEvent(EVENT_FLOPPY_IO);
         }
     }
@@ -834,24 +834,24 @@ static void floppy_dor_write(uint8_t val) {
     flp.sel = val&DOR_SEL_MSK;
 
     if (changed&DOR_SEL_MSK) {
-        Log_Printf(LOG_WARN,"[Floppy] Selecting drive %i.",val&DOR_SEL_MSK);
+        Log_Printf(LOG_INFO,"[Floppy] Selecting drive %i.",val&DOR_SEL_MSK);
     }
     if (changed&DOR_RESET_N) {
         if (flp.dor&DOR_RESET_N) {
-            Log_Printf(LOG_WARN,"[Floppy] Leaving reset state.");
+            Log_Printf(LOG_INFO,"[Floppy] Leaving reset state.");
             floppy_start();
         } else {
-            Log_Printf(LOG_WARN,"[Floppy] Entering reset state.");
+            Log_Printf(LOG_INFO,"[Floppy] Entering reset state.");
             floppy_stop();
         }
     }
     if (changed&DOR_MOTEN_MASK) {
         if (flpdrv[flp.sel].connected) {
             if (flp.dor&(DOR_MOT0EN<<flp.sel)) { /* motor enable */
-                Log_Printf(LOG_WARN,"[Floppy] Starting motor of drive %i.",flp.sel);
+                Log_Printf(LOG_INFO,"[Floppy] Starting motor of drive %i.",flp.sel);
                 flpdrv[flp.sel].spinning = true;
             } else {
-                Log_Printf(LOG_WARN,"[Floppy] Stopping motor of drive %i.",flp.sel);
+                Log_Printf(LOG_INFO,"[Floppy] Stopping motor of drive %i.",flp.sel);
                 flpdrv[flp.sel].spinning = false;
             }
         }
@@ -1098,7 +1098,7 @@ void Floppy_IO_Handler(void) {
 /* Initialize/Uninitialize floppy disks */
 
 static void Floppy_Init(void) {
-    Log_Printf(LOG_WARN, "Loading floppy disks:");
+    Log_Printf(LOG_INFO, "Loading floppy disks:");
     int i;
     
     for (i = 0; i < FLP_MAX_DRIVES; i++) {
@@ -1139,7 +1139,7 @@ static uint32_t Floppy_CheckSize(int drive) {
             return (uint32_t)size;
             
         default:
-            Log_Printf(LOG_WARN, "Floppy disk %i: Invalid size (%lld byte)\n",drive,(long long)size);
+            Log_Printf(LOG_ERROR, "Floppy disk %i: Invalid size (%lld byte)\n",drive,(long long)size);
             return 0;
     }
 }
@@ -1147,7 +1147,7 @@ static uint32_t Floppy_CheckSize(int drive) {
 int Floppy_Insert(int drive) {
     flpdrv[drive].floppysize = Floppy_CheckSize(drive);
     
-    Log_Printf(LOG_WARN, "Floppy disk %i: Insert %s, %iK", drive,
+    Log_Printf(LOG_INFO, "Floppy disk %i: Insert %s, %iK", drive,
                ConfigureParams.Floppy.drive[drive].szImageName, flpdrv[drive].floppysize/1024);
     
     if (!ConfigureParams.Floppy.drive[drive].bWriteProtected) {
@@ -1159,7 +1159,7 @@ int Floppy_Insert(int drive) {
         flpdrv[drive].protected = true;
     }
     if (flpdrv[drive].dsk == NULL || flpdrv[drive].floppysize == 0) {
-        Log_Printf(LOG_WARN, "Floppy disk %i: Cannot open image file %s", drive,
+        Log_Printf(LOG_ERROR, "Floppy disk %i: Cannot open image file %s", drive,
                    ConfigureParams.Floppy.drive[drive].szImageName);
         flpdrv[drive].inserted = false;
         flpdrv[drive].protected = false;
@@ -1183,7 +1183,7 @@ void Floppy_Eject(int drive) {
         Statusbar_AddMessage("Ejecting floppy disk", 0);
     }
     
-    Log_Printf(LOG_WARN, "Floppy disk %i: Eject", drive);
+    Log_Printf(LOG_INFO, "Floppy disk %i: Eject", drive);
     
     flpdrv[drive].dsk = File_Close(flpdrv[drive].dsk);
     flpdrv[drive].floppysize = 0;
@@ -1266,7 +1266,7 @@ void FLP_DataRate_Write(void) {
         Log_Printf(LOG_FLP_REG_LEVEL,"[Floppy] Data rate write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
         
         if (flp.dsr&DSR_RESET) {
-            Log_Printf(LOG_WARN,"[Floppy] Entering and leaving reset state.");
+            Log_Printf(LOG_INFO,"[Floppy] Entering and leaving reset state.");
             floppy_stop();
             floppy_start();
             flp.dsr&=~DSR_RESET;

@@ -94,9 +94,9 @@ void IoMem_Init(void)
 			{
 				/* Security checks... */
 				if (pInterceptReadTable[addr] != IoMem_BusErrorEvenReadAccess && pInterceptReadTable[addr] != IoMem_BusErrorOddReadAccess)
-					Log_Printf(LOG_WARN, "IoMem_Init: Warning: $%x (R) already defined\n", addr);
+					Log_Printf(LOG_ERROR, "IoMem_Init: Warning: $%x (R) already defined\n", addr);
 				if (pInterceptWriteTable[addr] != IoMem_BusErrorEvenWriteAccess && pInterceptWriteTable[addr] != IoMem_BusErrorOddWriteAccess)
-					Log_Printf(LOG_WARN, "IoMem_Init: Warning: $%x (W) already defined\n", addr);
+					Log_Printf(LOG_ERROR, "IoMem_Init: Warning: $%x (W) already defined\n", addr);
 
 				/* This location needs to be intercepted, so add entry to list */
 				IoMem_Intercept ( addr , pInterceptAccessFuncs[i].ReadFunc , pInterceptAccessFuncs[i].WriteFunc );
@@ -124,7 +124,7 @@ uint8_t IoMem_ReadBytePort(void)
 {
 	uint32_t val = 0;
 
-	Log_Printf(LOG_WARN, "IO byte port access at %08x", IoAccessBaseAddress);
+	Log_Printf(LOG_INFO, "IO byte port access at %08x", IoAccessBaseAddress);
 
 	do {
 		val |= IoMem_ReadByte(IoAccessCurrentAddress);

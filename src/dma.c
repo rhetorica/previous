@@ -122,7 +122,7 @@ static int get_channel(uint32_t address) {
         case 0x1c0: Log_Printf(LOG_DMA_LEVEL,"channel R2M:");         return CHANNEL_R2M;
 
         default:
-            Log_Printf(LOG_WARN, "Unknown DMA channel!\n");
+            Log_Printf(LOG_ERROR, "Unknown DMA channel!\n");
             abort();
     }
 }
@@ -143,7 +143,7 @@ static int get_interrupt_type(int channel) {
         case CHANNEL_R2M:      return INT_R2M_DMA;
 
         default:
-            Log_Printf(LOG_WARN, "Unknown DMA interrupt!\n");
+            Log_Printf(LOG_ERROR, "Unknown DMA interrupt!\n");
             abort();
     }
 }
@@ -151,7 +151,7 @@ static int get_interrupt_type(int channel) {
 
 static void dma_initialize_buffer(int channel, uint8_t offset) {
     if (offset>0) {
-        Log_Printf(LOG_WARN, "DMA Initializing buffer with offset %i", offset);
+        Log_Printf(LOG_INFO, "DMA Initializing buffer with offset %i", offset);
     }
     switch (channel) {
         case CHANNEL_SCSI:
@@ -398,14 +398,14 @@ void dma_esp_write_memory(void) {
         return;
     }
     if ((dma[CHANNEL_SCSI].limit%DMA_BURST_SIZE) || (dma[CHANNEL_SCSI].next%4)) {
-        Log_Printf(LOG_WARN, "[DMA] Channel SCSI: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+        Log_Printf(LOG_ERROR, "[DMA] Channel SCSI: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_SCSI].next, dma[CHANNEL_SCSI].limit);
         abort();
     }
 
     TRY(prb) {
         if (espdma_buf_size>0) {
-            Log_Printf(LOG_WARN, "[DMA] Channel SCSI: Starting with %i residual bytes in DMA buffer.", espdma_buf_size);
+            Log_Printf(LOG_INFO, "[DMA] Channel SCSI: Starting with %i residual bytes in DMA buffer.", espdma_buf_size);
         }
 
         while (dma[CHANNEL_SCSI].next<=dma[CHANNEL_SCSI].limit) {
@@ -466,7 +466,7 @@ void dma_esp_flush_buffer(void) {
         return;
     }
     if ((dma[CHANNEL_SCSI].limit%DMA_BURST_SIZE) || (dma[CHANNEL_SCSI].next%4)) {
-        Log_Printf(LOG_WARN, "[DMA] Channel SCSI: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+        Log_Printf(LOG_ERROR, "[DMA] Channel SCSI: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_SCSI].next, dma[CHANNEL_SCSI].limit);
         abort();
     }
@@ -488,7 +488,7 @@ void dma_esp_flush_buffer(void) {
                 espdma_buf_limit = espdma_buf_size;
             }
         } else {
-            Log_Printf(LOG_WARN, "[DMA] Channel SCSI: Not flushing buffer. DMA done.");
+            Log_Printf(LOG_INFO, "[DMA] Channel SCSI: Not flushing buffer. DMA done.");
         }
     } CATCH(prb) {
         Log_Printf(LOG_WARN, "[DMA] Channel SCSI: Bus error while flushing to %08x",dma[CHANNEL_SCSI].next);
@@ -508,14 +508,14 @@ void dma_esp_read_memory(void) {
         return;
     }
     if ((dma[CHANNEL_SCSI].limit%DMA_BURST_SIZE) || (dma[CHANNEL_SCSI].next%4)) {
-        Log_Printf(LOG_WARN, "[DMA] Channel SCSI: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+        Log_Printf(LOG_ERROR, "[DMA] Channel SCSI: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_SCSI].next, dma[CHANNEL_SCSI].limit);
         abort();
     }
     
     TRY(prb) {
         if (espdma_buf_size>0) {
-            Log_Printf(LOG_WARN, "[DMA] Channel SCSI: Starting with %i residual bytes in DMA buffer.", espdma_buf_size);
+            Log_Printf(LOG_INFO, "[DMA] Channel SCSI: Starting with %i residual bytes in DMA buffer.", espdma_buf_size);
         }
         
         while (dma[CHANNEL_SCSI].next<dma[CHANNEL_SCSI].limit) {
@@ -563,9 +563,9 @@ void dma_esp_read_memory(void) {
     } ENDTRY
     
     if ((floppy_select && flp_buffer.size<flp_buffer.limit) || SCSIbus.phase==PHASE_DO) {
-        Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel SCSI: Warning! Data not yet written to disk.");
+        Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel SCSI: Data not yet written to disk.");
         if (espdma_buf_size!=0) {
-            Log_Printf(LOG_WARN, "[DMA] Channel SCSI: WARNING: Loss of data in DMA buffer possible!");
+            Log_Printf(LOG_WARN, "[DMA] Channel SCSI: Warning! Loss of data in DMA buffer possible!");
         }
     }
     
@@ -583,14 +583,14 @@ void dma_mo_write_memory(void) {
         return;
     }
     if ((dma[CHANNEL_DISK].limit%DMA_BURST_SIZE) || (dma[CHANNEL_DISK].next%4)) {
-        Log_Printf(LOG_WARN, "[DMA] Channel MO: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+        Log_Printf(LOG_ERROR, "[DMA] Channel MO: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_DISK].next, dma[CHANNEL_DISK].limit);
         abort();
     }
     
     TRY(prb) {
         if (modma_buf_size>0) {
-            Log_Printf(LOG_WARN, "[DMA] Channel MO: Starting with %i residual bytes in DMA buffer.", modma_buf_size);
+            Log_Printf(LOG_INFO, "[DMA] Channel MO: Starting with %i residual bytes in DMA buffer.", modma_buf_size);
         }
         
         while (dma[CHANNEL_DISK].next<=dma[CHANNEL_DISK].limit) {
@@ -640,7 +640,7 @@ void dma_mo_read_memory(void) {
         return;
     }
     if ((dma[CHANNEL_DISK].limit%DMA_BURST_SIZE) || (dma[CHANNEL_DISK].next%4)) {
-        Log_Printf(LOG_WARN, "[DMA] Channel MO: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+        Log_Printf(LOG_ERROR, "[DMA] Channel MO: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_DISK].next, dma[CHANNEL_DISK].limit);
         abort();
     }
@@ -686,9 +686,9 @@ void dma_mo_read_memory(void) {
     } ENDTRY
     
     if (ecc_buffer[eccin].size<ecc_buffer[eccin].limit) {
-        Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel MO: Warning! Data not yet written to disk.");
+        Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel MO: Data not yet written to disk.");
         if (modma_buf_size!=0) {
-            Log_Printf(LOG_WARN, "[DMA] Channel MO: WARNING: Loss of data in DMA buffer possible!");
+            Log_Printf(LOG_WARN, "[DMA] Channel MO: Warning! Loss of data in DMA buffer possible!");
         }
     }
     
@@ -703,7 +703,7 @@ void dma_sndout_read_memory(void) {
                    dma[CHANNEL_SOUNDOUT].next,dma[CHANNEL_SOUNDOUT].limit-dma[CHANNEL_SOUNDOUT].next);
         
         if ((dma[CHANNEL_SOUNDOUT].limit&3) || (dma[CHANNEL_SOUNDOUT].next&3)) {
-            Log_Printf(LOG_WARN, "[DMA] Channel Sound Out: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+            Log_Printf(LOG_ERROR, "[DMA] Channel Sound Out: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                        dma[CHANNEL_SOUNDOUT].next, dma[CHANNEL_SOUNDOUT].limit);
             dma[CHANNEL_SOUNDOUT].next &= ~3;
             dma[CHANNEL_SOUNDOUT].limit &= ~3;
@@ -735,7 +735,7 @@ bool dma_sndin_write_memory(uint32_t val) {
     if (dma[CHANNEL_SOUNDIN].csr&DMA_ENABLE) {
         
         if ((dma[CHANNEL_SOUNDIN].next%4) || (dma[CHANNEL_SOUNDIN].limit%4)) {
-            Log_Printf(LOG_WARN, "[DMA] Channel Sound In: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+            Log_Printf(LOG_ERROR, "[DMA] Channel Sound In: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                        dma[CHANNEL_SOUNDIN].next, dma[CHANNEL_SOUNDIN].limit);
             abort();
         }
@@ -775,7 +775,7 @@ void dma_printer_read_memory(void) {
                    dma[CHANNEL_PRINTER].next,dma[CHANNEL_PRINTER].limit-dma[CHANNEL_PRINTER].next);
         
         if ((dma[CHANNEL_PRINTER].limit%4) || (dma[CHANNEL_PRINTER].next%4)) {
-            Log_Printf(LOG_WARN, "[DMA] Channel Printer: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+            Log_Printf(LOG_ERROR, "[DMA] Channel Printer: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                        dma[CHANNEL_PRINTER].next, dma[CHANNEL_PRINTER].limit);
             abort();
         }
@@ -832,7 +832,7 @@ bool dma_enet_write_memory(bool bop, bool eop) {
     }
     if (!enet_rx_buffer.frag) {
         if ((dma[CHANNEL_EN_RX].limit%DMA_BURST_SIZE) || (dma[CHANNEL_EN_RX].next%DMA_BURST_SIZE)) {
-            Log_Printf(LOG_WARN, "[DMA] Channel Ethernet Receive: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+            Log_Printf(LOG_ERROR, "[DMA] Channel Ethernet Receive: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                        dma[CHANNEL_EN_RX].next, dma[CHANNEL_EN_RX].limit);
             return bop;
         }
@@ -919,7 +919,7 @@ void dma_enet_start_read(int32_t rx_pending) {
                 tx_size = 0;
             }
         } else if (enet_tx_buffer.size + tx_size - 15 > enet_tx_buffer.limit) {
-            Log_Printf(LOG_WARN, "[DMA] Channel Ethernet Transmit: Error! Invalid packet size (%d bytes)!", tx_size);
+            Log_Printf(LOG_ERROR, "[DMA] Channel Ethernet Transmit: Error! Invalid packet size (%d bytes)!", tx_size);
             tx_size = 0;
         }
         
@@ -961,7 +961,7 @@ bool dma_enet_read_memory(void) {
                         enet_tx_buffer.size -= 15;
                     }
                     if (enet_tx_buffer.size < 0) {
-                        Log_Printf(LOG_WARN, "[DMA] Channel Ethernet Transmit: Error! Early EOP!");
+                        Log_Printf(LOG_ERROR, "[DMA] Channel Ethernet Transmit: Error! Early EOP!");
                         enet_tx_buffer.size = 0;
                     }
                 }
@@ -998,7 +998,7 @@ void dma_m2m(void) {
     if ((dma[CHANNEL_M2R].csr&DMA_ENABLE) && (dma[CHANNEL_R2M].csr&DMA_ENABLE)) {
         if (((dma[CHANNEL_R2M].limit-dma[CHANNEL_R2M].next)%DMA_BURST_SIZE) ||
             ((dma[CHANNEL_M2R].limit-dma[CHANNEL_M2R].next)%DMA_BURST_SIZE)) {
-            Log_Printf(LOG_WARN, "[DMA] Channel M2M: Error! Memory not burst size aligned!");
+            Log_Printf(LOG_ERROR, "[DMA] Channel M2M: Error! Memory not burst size aligned!");
             return;
         }
         
@@ -1138,7 +1138,7 @@ void dma_video_interrupt(void) {
         dma[CHANNEL_VIDEO].csr |= DMA_COMPLETE;
         set_interrupt(INT_VIDEO, SET_INT); /* interrupt is released by writing to CSR */
     } else if (dma[CHANNEL_VIDEO].limit && dma[CHANNEL_VIDEO].limit!=0xEA) {
-        Log_Printf(LOG_WARN, "[DMA] Channel Video: Limit not supported: %08x", dma[CHANNEL_VIDEO].limit);
+        Log_Printf(LOG_ERROR, "[DMA] Channel Video: Limit not supported: %08x", dma[CHANNEL_VIDEO].limit);
     }
 }
 
@@ -1314,7 +1314,7 @@ void tdma_esp_flush_buffer(void) {
 void DMA_Reset(void) {
     int i;
     
-    Log_Printf(LOG_WARN, "[DMA] Reset");
+    Log_Printf(LOG_INFO, "[DMA] Reset");
     
     for (i = 0; i < 12; i++) {
         dma[i].csr = 0;
