@@ -127,7 +127,9 @@ void csocket_run(struct csocket_t* cs) {
             nBytes = recvfrom(cs->m_Socket, (recv_data_t*)cs->m_Input->head, cs->m_Input->capacity, 0, (struct sockaddr *)&cs->m_RemoteAddr, &nSize);
         }
         if (nBytes == 0) {
-            perror("[RPC] Socket closed");
+            if (errno) {
+                perror("[RPC] Socket closed");
+            }
             break;
         }
         else if (nBytes == -1 && (errno == EAGAIN || errno == EWOULDBLOCK))
