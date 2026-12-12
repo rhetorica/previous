@@ -415,7 +415,7 @@ int tcp_fconnect(struct socket *so)
 	char addrstr[INET_ADDRSTRLEN];
     /* We don't care what port we get */
     ret = connect(s,(struct sockaddr *)&addr,sizeof (addr));
-    if(ret < 0)
+    if(ret < 0 && errno != WSAEINPROGRESS)
         printf("[SLIRP:TCP] connect()ing, addr.sin_port=%d, addr.sin_addr.s_addr=%.16s res=%d,err=%s\n",
                   ntohs(addr.sin_port), inet_ntop(AF_INET, &addr.sin_addr, addrstr, sizeof(addrstr)), ret, strerror(errno));
 
