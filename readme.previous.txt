@@ -91,6 +91,9 @@ installation of NeXTstep. The netboot feature requires a case sensitive file
 system and extended file attributes (sys/xattr.h) being available on the host 
 system.
 
+Previous can be configured and run from the command line. See remote.howto.txt
+for details.
+
 
  3) Compiling and installing
  ---------------------------
@@ -165,7 +168,7 @@ not yet emulated. Status of the individual components is as follows:
   MO drive        good
   Floppy drive    good
   Ethernet        good
-  Serial          partial
+  Serial          good
   Printer         good
   Sound           good
   Keyboard        good
