@@ -1,0 +1,188 @@
+NOTE: The serial console connection and control FIFO/socket described below are 
+      meant for automated testing. Typing ctrl-A and then x on a serial input 
+      immediately quits Previous with exit value 0. 
+
+
+HOWTO: Configure and run Previous from the command line
+
+   When running Previous from the command line, options are applied after 
+   reading the configuration file. This means you can specify a configuration
+   file and change only what you need for a specific run. Use "-c file.cfg" to 
+   start from a specific file. If no configuration file is selected, Previous 
+   looks for a configuration file in the default location. If no configuration 
+   file is provided or found it starts with hard coded default configurations.
+
+   This is an example for running Previous from the command line:
+
+      previous --machine cube --memsize 32 --boot scsi --scsi 0=disk.sd
+
+   If you want to save your changes to a specific configuration file add the 
+   option "--saveconfig" as last option like in this example (this saves the
+   change to the SCSI disk to "file.cfg" while preserving other saved options):
+
+      previous -c file.cfg --scsi 0=testdisk.sd --saveconfig
+
+   You can inspect all available options by running Previous with:
+
+      previous --help
+
+
+HOWTO: Run Previous without a window
+
+   When running Previous from the command line you can select SDL's "dummy" 
+   drivers using environment variables as follows (further options possible):
+
+      SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy previous --dialogs off [opts]
+
+   Note that "--dialogs off" makes sure that no invisible dialogs wait for user 
+   input. The configuration dialog is not shown at startup, alerts are only 
+   logged and queries are automatically canceled. Missing ROMs, disk image files
+   or directories make Previous exit immediately. Make sure to always pass the 
+   dialogs option as the first option because otherwise on Windows an error in
+   a later option ends Previous with "press Enter to exit". Screenshots still 
+   work, so the screen of a headless guest can be inspected (see below).
+
+
+HOWTO: Run Previous with exit conditions and get a result
+
+   Running Previous with one of the following options make it possible to do
+   automated tests and record results:
+   
+   --timeout <seconds>  quit after the given time (measured from host clock)
+   --exit-when <file>   quit as soon as the specified file exists, e.g. a file 
+                        the guest writes to a directory shared with --nfs. A 
+                        stale file is removed at startup.
+   --exit-on <text>     quit as soon as the guest sends the text on a serial
+                        port, e.g.  echo DONE > /dev/ttya
+
+   Exit values:   0  OK (also --exit-when or --exit-on)
+                  1  bad option or configuration
+                  2  ROM, disk image or directory not found (--dialogs off)
+                  3  CPU halted (--dialogs off)
+                124  running time elapsed (--timeout)
+
+
+HOWTO: Connect the serial ports to the host
+
+   The options --scc-a-in, --scc-a-out, --scc-b-in and --scc-b-out connect the 
+   two serial ports A and B (ttya and ttyb in NeXTstep) to files, FIFOs or tty 
+   devices. Giving the same tty device for input and output opens it once for 
+   both. "stdin", "stdout" and "stderr" stand for Previous' own standard files. 
+   The terminal is switched to raw mode while Previous runs (no line buffering,
+   no local echo) and restored at the end. When the output is a FIFO, open its 
+   reading end before starting Previous. Example for using serial port A for 
+   logging:
+
+      previous [opts] --scc-a-out serial.log --exit-on "TESTS PASSED"
+
+   Output from the serial channel is appended to the specified file. The file is
+   created if it does not already exist.
+
+   Reading and writing is non-blocking. When nothing arrives on the input, the 
+   guest sees an idle line. 
+
+   On Windows, use files or pipes (e.g. stdin from a script). Previous is a GUI 
+   program there, so it has no console to type into and COM ports have not been 
+   tested.
+
+
+HOWTO: Use a serial port interactively
+
+   The easiest way to type into a serial port is a "virtual cable": a pair of
+   pseudo terminals connected to each other. Previous uses one end, a terminal
+   program the other. On macOS install socat (for example using MacPorts), on 
+   Linux use the distribution's socat package and follow these instructions:
+
+1. In a first terminal window, create the cable and leave it running:
+
+      socat -d -d pty,raw,echo=0,link=/tmp/next-a pty,raw,echo=0,link=/tmp/next-a-term
+
+2. In a second window, start Previous with serial port A on one end. Give the 
+   same name for input and output, so it is opened once for both:
+
+      previous --scc-a-in /tmp/next-a --scc-a-out /tmp/next-a
+
+3. In a third window, connect a terminal program to the other end:
+
+      screen /tmp/next-a-term          (quit with ctrl-A, then K)
+
+   In NeXTstep this port is /dev/ttya ("Run commands inside a NeXTSTEP guest" 
+   below shows one way to get a shell on it). Port B works the same way with 
+   --scc-b-in and --scc-b-out (/dev/ttyb).
+
+   You may also use the terminal Previous runs in making the above steps 
+   obsolete:
+
+      previous --log-file prev.log --scc-a-in stdin --scc-a-out stdout
+
+
+HOWTO: Use serial port A as alternate console
+
+   With the option "--altcons true" the guest awaits input from serial port A 
+   and sends output to serial port A. The guest's screen and keyboard are 
+   disabled. Messages from ROM monitor and any other messages normally printed 
+   to the screen go to serial port A instead. Port A must be connected to the 
+   host for both directions or otherwise the setting is ignored. The power-on 
+   test is skipped and booting from a disk starts NeXTstep in single user mode:
+
+      previous --altcons true --scc-a-in stdin --scc-a-out stdout
+
+   Note that characters are sent to the host with the 8th bit cleared, so this
+   mode is for text only (no binary transfers). Quit with ctrl-A followed by x.   
+
+   With a FIFO or file as input, ROM monitor commands can be scripted, e.g.
+   printf 'p\r' > to-guest .
+
+
+HOWTO: Control a running Previous
+
+   Previous can be controlled through a FIFO or a Unix socket:
+   --cmd-fifo <file>         Previous creates the FIFO and reads commands
+   --control-socket <file>   Previous connects to the given Unix socket
+
+   Available commands (one per line):
+      previous-option <command line options>   e.g. --scsi 2=other.img
+      previous-debug <debugger command>        e.g. r, m 0x4000000 64
+      previous-stop                            stop emulation
+      previous-cont                            continue emulation
+      previous-shortcut <name>                 coldreset, screenshot, quit,
+                                               mousegrab
+
+   Screenshots are written to the screenshot directory (which is also the 
+   printer output directory). Commands are checked multiple times a second. 
+   Output of previous-debug goes to Previous' standard output or log file, not 
+   back over the control socket.
+
+
+HOWTO: Run commands inside a NeXTstep guest
+
+   A test script can drive a shell in the guest through serial port A.
+
+1. Prepare a copy of a NeXTstep boot disk once. Add these lines to the end of
+   /private/etc/rc.local on that disk:
+
+      (echo ''; echo 'PREVIOUS-READY') > /dev/ttya
+      /bin/sh -c 'stty -echo; exec /bin/sh -i' < /dev/ttya > /dev/ttya 2>&1 &
+
+   This gives anyone with access to serial port A a root shell. Only use such a 
+   disk for testing.
+
+2. Create two FIFOs, open the reading end of the output FIFO, then start
+   Previous with them (use a fresh copy of the boot disk for each run, the
+   guest writes to it):
+
+      mkfifo to-guest from-guest
+      SDL_VIDEODRIVER=dummy previous --dialogs off --sound off \
+          --scc-a-in to-guest --scc-a-out from-guest --cmd-fifo control \
+          --machine station --memsize 32 --boot scsi \
+          --scsi 0=boot-copy.hda --scsi-ro 1=test.img
+
+3. Wait for the line PREVIOUS-READY on from-guest, then write shell commands to 
+   to-guest and read their output from from-guest. Lines end in CR LF.
+   NeXTSTEP's root shell prints "# " as part of its prompt even when PS1 is set.
+   Setting PS1 to a unique string makes the prompt easy to strip. Appending 
+      echo END $?
+   to each command gives its exit value.
+
+4. Stop Previous with:
+      echo previous-shortcut quit > control
