@@ -107,11 +107,9 @@ replace with these steps:
    Create a folder named "Previous <version>" and copy Previous.app into it. 
    Copy the following files and folders to the same folder:
       disks
+      manuals
       gpl.txt
       readme.previous.txt
-      networking.howto.txt
-      filesharing.howto.txt
-      netboot.howto.txt
 
    Archive the folder using the Compress option from the Finder context menu.
 
