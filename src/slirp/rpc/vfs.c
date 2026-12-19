@@ -467,7 +467,11 @@ int vfs_stat(const struct path_t* path, struct stat* fstat) {
 }
 
 #if HAVE_SYS_XATTR_H
+#if HAVE_LXETXATTR
+const char* NFSD_ATTRS = "user.nfsd_fattrs";
+#else
 const char* NFSD_ATTRS = ".nfsd_fattrs";
+#endif
 
 static void deserialize(const char* buffer, struct sattr_t* sattr) {
     sscanf(buffer, "0%o:%d:%d:%d", &sattr->mode, &sattr->uid, &sattr->gid, &sattr->rdev);
@@ -506,7 +510,7 @@ void vfs_get_sattr(struct vfs_t* vfs, const struct path_t* path, struct sattr_t*
     char buffer[128];
     memset(buffer, 0, sizeof(buffer));
 #if HAVE_LXETXATTR
-    if (lgetxattr(path->host, NFSD_ATTRS, buffer, sizeof(buffer)) == 0)
+    if (lgetxattr(path->host, NFSD_ATTRS, buffer, sizeof(buffer)) > 0)
 #else
     if (getxattr(path->host, NFSD_ATTRS, buffer, sizeof(buffer), 0, XATTR_NOFOLLOW) > 0)
 #endif
