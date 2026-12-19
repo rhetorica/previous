@@ -128,7 +128,9 @@ HOWTO: Use serial port A as alternate console
       previous --altcons true --scc-a-in stdin --scc-a-out stdout
 
    Note that characters are sent to the host with the 8th bit cleared, so this
-   mode is for text only (no binary transfers). Quit with ctrl-A followed by x.   
+   mode is for text only (no binary transfers). Quit by calling halt -p from a
+   guest system booted into single user mode or type ctrl-A followed by x to 
+   force quit.
 
    With a FIFO or file as input, ROM monitor commands can be scripted, e.g.
    printf 'p\r' > to-guest .

@@ -37,7 +37,9 @@ void Video_Reset(void) {
  * Generate vertical video retrace interrupt.
  */
 static void Video_Interrupt(void) {
-	if (ConfigureParams.System.bTurbo) {
+	if (ConfigureParams.Boot.bSerialConsole) {
+		return;
+	} else if (ConfigureParams.System.bTurbo) {
 		tmc_video_interrupt();
 	} else if (ConfigureParams.System.bColor) {
 		color_video_interrupt();
@@ -51,7 +53,9 @@ static void Video_Interrupt(void) {
  * Return true if video output is enabled.
  */
 bool Video_Enabled(void) {
-	if (ConfigureParams.Boot.bVisible) {
+	if (ConfigureParams.Boot.bSerialConsole) {
+		return false;
+	} else if (ConfigureParams.Boot.bVisible) {
 		return true;
 	} else if (ConfigureParams.System.bTurbo) {
 		return tmc_video_enabled();

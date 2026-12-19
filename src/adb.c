@@ -305,7 +305,7 @@ static void adb_command(void) {
 	uint8_t cmd  = (adb.command & ADB_CMD_CMD_MASK)  >> 2;
 	uint8_t addr = (adb.command & ADB_CMD_ADDR_MASK) >> 4;
 	
-	if (!ConfigureParams.System.bADB) {
+	if (!ConfigureParams.System.bADB || ConfigureParams.Boot.bSerialConsole) {
 		Log_Printf(LOG_INFO, "[ADB] Command: No device present");
 		adb_timeout();
 		return;
