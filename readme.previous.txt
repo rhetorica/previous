@@ -501,6 +501,8 @@ Previous v4.6 (unreleased):
   > Adds support for changing log level by modifying the configuration file.
   > Improves Ethernet controller and DMA emulation to pass diagnostic tests.
   > Fixes bug that caused wrong status if TFTP boot file was not found.
+  > Fixes bug that prevented extended file attributes to be saved on Linux.
+  > Fixes bug that crashed ditool when output directory could not be created.
 
 
  7) Running Previous
