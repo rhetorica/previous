@@ -401,9 +401,9 @@ static void DlgFileSelect_HandleSdlEvents(SDL_Event *pEvent)
 	switch (pEvent->type)
 	{
 	 case SDL_EVENT_MOUSE_WHEEL:
-		if (pEvent->wheel.y>0)
+		if (pEvent->wheel.integer_y>0)
 			DlgFileSelect_ScrollUp();
-		else if (pEvent->wheel.y<0)
+		else if (pEvent->wheel.integer_y<0)
 			DlgFileSelect_ScrollDown();
 		break;
 	 case SDL_EVENT_KEY_DOWN:

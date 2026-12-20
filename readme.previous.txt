@@ -101,7 +101,7 @@ for details.
 For using Previous, you need to have installed the following libraries:
 
 Required:
-  > The SDL3 library v3.2.0 or later (http://www.libsdl.org)
+  > The SDL3 library v3.2.12 or later (http://www.libsdl.org)
 
 Optional:
   > The zlib compression library (https://www.zlib.net)
@@ -500,6 +500,7 @@ Previous v4.6 (unreleased):
   > Adds support for remote control.
   > Adds support for changing log level by modifying the configuration file.
   > Improves Ethernet controller and DMA emulation to pass diagnostic tests.
+  > Improves scroll wheel handling in GUI and arrow key mapping.
   > Fixes bug that caused wrong status if TFTP boot file was not found.
   > Fixes bug that prevented extended file attributes to be saved on Linux.
   > Fixes bug that crashed ditool when output directory could not be created.

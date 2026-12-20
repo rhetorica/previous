@@ -527,7 +527,7 @@ static uint8_t Keymap_GetModifiers(uint16_t mod)
  */
 static void post_key_event(int sym, int scan)
 {
-	SDL_Event sdlevent;
+	SDL_Event sdlevent = { 0 };
 	sdlevent.type = SDL_EVENT_KEY_DOWN;
 	sdlevent.key.key      = sym;
 	sdlevent.key.scancode = scan;
@@ -542,11 +542,9 @@ static void post_key_event(int sym, int scan)
 
 void Keymap_MouseWheel(const SDL_MouseWheelEvent *sdlwheel)
 {
-	int32_t x, y;
-	
 	if (ConfigureParams.Mouse.bEnableMapToKey) {
-		x = sdlwheel->x;
-		y = sdlwheel->y;
+		int32_t x = sdlwheel->integer_x;
+		int32_t y = sdlwheel->integer_y;
 		
 		if (sdlwheel->direction == SDL_MOUSEWHEEL_FLIPPED) {
 			x = -x;
