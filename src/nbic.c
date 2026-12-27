@@ -17,7 +17,7 @@ const char Nbic_fileid[] = "Previous nbic.c";
 
 
 /* NBIC Registers */
-struct {
+static struct {
 	uint32_t control;
 	uint32_t id;
 	uint8_t intstatus;
@@ -359,6 +359,3 @@ void nb_cpu_slot_bput(uint32_t addr, uint8_t b) {
         nbic_write_cpu_slot[addr&0x1F](addr,b);
     }
 }
-
-
-

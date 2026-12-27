@@ -34,7 +34,7 @@ const char Mo_fileid[] = "Previous mo.c";
 OpticalDiskBuffer ecc_buffer[2];
 
 /* OSP registers */
-struct {
+static struct {
     uint8_t tracknuml;
     uint8_t tracknumh;
     uint8_t sector_num;
@@ -54,7 +54,7 @@ struct {
 } osp;
 
 /* MO drives */
-struct {
+static struct {
     uint16_t status;
     uint16_t dstat;
     uint16_t estat;
