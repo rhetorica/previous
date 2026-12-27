@@ -500,6 +500,7 @@ Previous v4.6 (unreleased):
   > Adds support for remote control.
   > Adds support for changing log level by modifying the configuration file.
   > Improves Ethernet controller and DMA emulation to pass diagnostic tests.
+  > Improves accuracy of sound input PCM to mu-law conversion.
   > Improves scroll wheel handling in GUI and arrow key mapping.
   > Fixes bug that caused wrong status if TFTP boot file was not found.
   > Fixes bug that prevented extended file attributes to be saved on Linux.

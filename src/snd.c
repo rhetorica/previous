@@ -4,7 +4,9 @@
   This file is distributed under the GNU General Public License, version 2
   or at your option any later version. Read the file gpl.txt for details.
 
-  This file contains a simulation of Soundbox sound processing and I/O. 
+  This file contains a simulation of Soundbox sound processing and I/O. It 
+  includes a simulation of the MC145503 Codec-Filter Mu-Law conversion and
+  the SAA7320 Stereo DAC de-emphasis filter.
 */
 const char Snd_fileid[] = "Previous snd.c";
 
@@ -47,19 +49,11 @@ static struct {
 #define BIAS 0x84       /* define the add-in bias for 16 bit samples */
 #define CLIP 32635
 
-static const uint8_t exp_lut[256] = {
-    0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
-    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-    5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+static const uint8_t exp_lut[128] = {
+    0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4,
     5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
     7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
     7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
     7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
@@ -67,26 +61,26 @@ static const uint8_t exp_lut[256] = {
 };
 
 static uint8_t snd_make_ulaw(int16_t sample) {
-    uint8_t sign, exponent, mantissa;
-    uint8_t ulawbyte;
+    uint8_t sign, exponent, mantissa, ulawbyte;
+    uint16_t magnitude;
     
     /** get the sample into sign-magnitude **/
-    sign = (sample >> 8) & 0x80;  /* set aside the sign */
-    if (sign != 0) {
-        sample = -sample;         /* get magnitude */
+    if (sample < 0) {
+        sign = 0x80;
+        magnitude = sample < -CLIP ? CLIP : -sample;
+    } else {
+        sign = 0x00;
+        magnitude = sample >  CLIP ? CLIP :  sample;
     }
-    /* sample can be zero because we can overflow in the inversion,
-     * checking against the unsigned version solves this */
-    if (((uint16_t) sample) > CLIP)
-        sample = CLIP;            /* clip the magnitude */
     
     /** convert from 16 bit linear to ulaw **/
-    sample = sample + BIAS;
-    exponent = exp_lut[(sample >> 7) & 0xFF];
-    mantissa = (sample >> (exponent + 3)) & 0x0F;
+    magnitude += BIAS;
+    exponent = exp_lut[(magnitude >> 8) & 0x7F];
+    mantissa = (magnitude >> (exponent + 3)) & 0x0F;
     ulawbyte = ~(sign | (exponent << 4) | mantissa);
     
-    return ulawbyte;
+    /** return result after zero code suppression **/
+    return ulawbyte ? ulawbyte : 0x02;
 }
 
 /* This variable stores four ulaw samples */
