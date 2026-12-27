@@ -29,7 +29,7 @@ const char Ethernet_fileid[] = "Previous ethernet.c";
 EthernetBuffer enet_tx_buffer;
 EthernetBuffer enet_rx_buffer;
 
-struct {
+static struct {
     uint8_t tx_status;
     uint8_t tx_mask;
     uint8_t tx_mode;

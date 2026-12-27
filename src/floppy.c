@@ -26,7 +26,7 @@ const char Floppy_fileid[] = "Previous floppy.c";
 FloppyBuffer flp_buffer;
 
 /* Controller */
-struct {
+static struct {
     uint8_t sra;      /* Status Register A (ro) */
     uint8_t srb;      /* Status Register B (ro) */
     uint8_t dor;      /* Digital Output Register (rw) */
@@ -47,7 +47,7 @@ struct {
 uint8_t floppy_select = 0;
 
 /* Drives */
-struct {
+static struct {
     uint8_t cyl;
     uint8_t head;
     uint8_t sector;
@@ -130,8 +130,8 @@ enum {
     FLP_STATE_DONE
 } flp_io_state;
 
-int flp_sector_counter = 0;
-int flp_io_drv = 0;
+static int flp_sector_counter = 0;
+static int flp_io_drv = 0;
 
 
 /* Internal registers */
@@ -164,7 +164,6 @@ int flp_io_drv = 0;
 #define IC_NORMAL   0x00
 #define IC_ABNORMAL 0x40
 #define IC_INV_CMD  0x80
-
 
 
 static void floppy_start(void) {

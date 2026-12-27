@@ -233,7 +233,10 @@ static void SCC_Host_Init(void) {
     for (i = 0; i < SCC_MAX_CHANNELS; i++) {
         scc_host_init_channel(i);
     }
-    scc_host_rx = (scc_host_fd[0][SCC_RX] >= 0 || scc_host_fd[1][SCC_RX] >= 0);
+    if (scc_host_fd[0][SCC_RX] >= 0 || scc_host_fd[1][SCC_RX] >= 0) {
+        scc_host_rx = true;
+        CycInt_AddCycleTimeEvent(SCC_HOST_POLL_TIME, 0, EVENT_SCC_RX);
+    }
     if (ConfigureParams.Boot.bSerialConsole && (scc_host_fd[0][SCC_RX] < 0 || scc_host_fd[0][SCC_TX] < 0)) {
         Log_Printf(LOG_INFO, "[SCC] Channel A not connected to host. Serial console disabled!");
         ConfigureParams.Boot.bSerialConsole = false;

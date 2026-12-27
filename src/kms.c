@@ -23,7 +23,7 @@ const char Kms_fileid[] = "Previous kms.c";
 #define LOG_KMS_LEVEL     LOG_DEBUG
 
 
-struct {
+static struct {
     /* Registers */
     struct {
         uint8_t sound;

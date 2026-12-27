@@ -106,7 +106,7 @@ SCSIBuffer scsi_buffer;
 
 
 /* SCSI disk */
-struct {
+static struct {
     SCSI_DEVTYPE devtype;
     FILE* dsk;
     uint64_t size;

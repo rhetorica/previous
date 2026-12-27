@@ -68,7 +68,7 @@ typedef struct {
     uint8_t hour;     /* 01 - 12 or 00 - 24; bit 5: 1 = pm, 0 = am in 24 hr mode */
 } RTC_ALARM;
 
-struct {
+static struct {
     uint8_t ram[32];    /* 0x00 - 0x1F (r), 0x80 - 0x9F (w) */
     RTC_TIME time;      /* 0x20 - 0x26 (r), 0xA0 - 0xA6 (w) */
     RTC_ALARM alarm;    /* 0xA8 - 0xAA (w) */
@@ -506,8 +506,8 @@ static void oldrtc_interface_start(void) {
 #define NRTC_CLRPDOWN   0x01
 
 
-struct {
-    /* --> see old chip  * 0x00 - 0x1F (r), 0x80 - 0x9F (w) */
+static struct {
+    /* --> see old chip    * 0x00 - 0x1F (r), 0x80 - 0x9F (w) */
     uint32_t timecntr;    /* 0x20 - 0x23 (r), 0xA0 - 0xA3 (w) */
     uint32_t alarmcntr;   /* 0x24 - 0x27 (r), 0xA4 - 0xA7 (w) */
     uint8_t status;       /* 0x30 (r) */

@@ -25,7 +25,7 @@ const char Tmc_fileid[] = "Previous tmc.c";
 
 /* TMC registers */
 
-struct {
+static struct {
 	uint32_t scr1;
 	uint32_t control;
 	uint32_t nmi;
