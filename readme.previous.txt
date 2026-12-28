@@ -219,6 +219,8 @@ Issues in NeXTstep:
   > NeXTstep 2.0 Magenta (beta version of NeXTstep 2.0) does not work on 
     68040 based machines due to a bug in the FPSP unimplemented packed format 
     handler.
+  > Printer diagnostics cause a double fault on 68030 if run after SCSI or Disk
+    test.
 
 
  6) Release notes

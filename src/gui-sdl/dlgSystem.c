@@ -11,6 +11,8 @@ const char DlgSystem_fileid[] = "Previous dlgSystem.c";
 #include "dialog.h"
 #include "sdlgui.h"
 #include "rom.h"
+#include "paths.h"
+#include "filename.h"
 
 
 #define DLGSYS_CUBE030    4
@@ -36,8 +38,9 @@ const char DlgSystem_fileid[] = "Previous dlgSystem.c";
 #define DLGSYS_ROM        34
 
 #define DLGSYS_ROMSELECT  35
+#define DLGSYS_ROMDEFAULT 36
 
-#define DLGSYS_EXIT       37
+#define DLGSYS_EXIT       38
 
 /* Variable strings */
 static char cpu_clock[16];
@@ -86,7 +89,8 @@ static SGOBJ systemdlg[] =
 	{ SGTEXT, 0, 0, 30,16, 13,1, "ROM:" },
 	{ SGTEXT, 0, 0, 44,16, 13,1, rom_version },
 	
-	{ SGBUTTON, 0, 0, 30,18, 25,1, "Select ROM" },
+	{ SGBUTTON, 0, 0, 30,18, 12,1, "Select" },
+	{ SGBUTTON, 0, 0, 43,18, 12,1, "Default" },
 	
 	{ SGTEXT, 0, 0, 4,21, 13,1, "Changing machine type resets all advanced options." },
 	
@@ -235,6 +239,24 @@ static void DlgSystem_SelectROM(void) {
 	SDLGui_FileConfSelect(title, dummy, filename, sizeof(dummy), NULL, false);
 }
 
+/* Helper function for setting default ROM depending on machine type */
+static void DlgSystem_DefaultROM(void) {
+	const char* defaultrom;
+	char* filename;
+	if (ConfigureParams.System.nMachineType == NEXT_CUBE030) {
+		defaultrom = "Rev_1.0_v41";
+		filename = ConfigureParams.Rom.szRom030FileName;
+	} else if (ConfigureParams.System.bTurbo) {
+		defaultrom = "Rev_3.3_v74";
+		filename = ConfigureParams.Rom.szRomTurboFileName;
+	} else {
+		defaultrom = "Rev_2.5_v66";
+		filename = ConfigureParams.Rom.szRom040FileName;
+	}
+	FileName_MakePathBuf(filename, sizeof(ConfigureParams.Rom.szRom030FileName),
+	                     Paths_GetDataDir(), defaultrom, "BIN");
+}
+
 
 /*-----------------------------------------------------------------------*/
 /**
@@ -316,6 +338,10 @@ void SDLGui_SystemDlg(void)
 				
 			case DLGSYS_ROMSELECT:
 				DlgSystem_SelectROM();
+				break;
+				
+			case DLGSYS_ROMDEFAULT:
+				DlgSystem_DefaultROM();
 				break;
 				
 			case DLGSYS_RESET:
