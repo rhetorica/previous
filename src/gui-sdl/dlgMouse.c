@@ -40,10 +40,10 @@ static SGOBJ mousedlg[] =
 {
 	{ SGBOX, 0, 0, 0,0, 45,28, NULL },
 	{ SGTEXT, 0, 0, 16,1, 13,1, "Mouse options" },
-
+	
 	{ SGTEXT, 0, 0, 2,4, 30,1, "Mouse motion speed adjustment:" },
 	{ SGBUTTON, 0, 0, 33,4, 11,1, "Customise" },
-
+	
 	{ SGBOX, 0, 0, 1,6, 21,10, NULL },
 	{ SGTEXT, 0, 0, 2,7, 30,1, "Slow movement:" },
 	{ SGRADIOBUT, 0, 0, 3,9,  11,1, "Very slow" },
@@ -52,7 +52,7 @@ static SGOBJ mousedlg[] =
 	{ SGRADIOBUT, 0, 0, 3,12,  6,1, "Fast" },
 	{ SGRADIOBUT, 0, 0, 3,13, 11,1, "Very fast" },
 	{ SGRADIOBUT, SG_EXIT, 0, 3,14, 8,1, "Custom" },
-
+	
 	{ SGBOX, 0, 0, 23,6, 21,10, NULL },
 	{ SGTEXT, 0, 0, 24,7, 30,1, "Fast movement:" },
 	{ SGRADIOBUT, 0, 0, 25,9,  11,1, "Very slow" },
@@ -61,14 +61,14 @@ static SGOBJ mousedlg[] =
 	{ SGRADIOBUT, 0, 0, 25,12,  6,1, "Fast" },
 	{ SGRADIOBUT, 0, 0, 25,13, 11,1, "Very fast" },
 	{ SGRADIOBUT, SG_EXIT, 0, 25,14, 8,1, "Custom" },
-
+	
 	{ SGBOX, 0, 0, 1,17, 43,6, NULL },
 	{ SGCHECKBOX, 0, 0, 2,18, 34,1, "Map control-click to right-click" },
 	{ SGCHECKBOX, 0, 0, 2,19, 32,1, "Map scroll wheel to arrow keys" },
 	{ SGCHECKBOX, 0, 0, 2,20, 21,1, "Enable auto-locking" },
 	{ SGCHECKBOX, SG_EXIT, 0, 2,21, 25,1, "Use tablet if available" },
 	{ SGBUTTON, 0, 0, 30,21, 11,1, "Configure" },
-
+	
 	{ SGBUTTON, SG_DEFAULT, 0, 12,25, 21,1, "Back to main menu" },
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
 };
@@ -84,7 +84,7 @@ static SGOBJ speeddlg[] =
 {
 	{ SGBOX, 0, 0, 0,0, 50,16, NULL },
 	{ SGTEXT, 0, 0, 17,1, 13,1, "Mouse speed scale" },
-
+	
 	{ SGBOX, 0, 0, 1,4, 48,5, NULL },
 	{ SGTEXT, 0, 0, 2,5, 32,1, "Linear adjustment:" },
 	{ SGEDITFIELD, 0, 0, 26,5, 6,1, lin_string },
@@ -92,9 +92,9 @@ static SGOBJ speeddlg[] =
 	{ SGTEXT, 0, 0, 2,7, 38,1, "Exponential adjustment:" },
 	{ SGEDITFIELD, 0, 0, 26,7, 6,1, exp_string },
 	{ SGTEXT, 0, 0, 34,7, 32,1, "(0.50 to 1.00)" },
-
+	
 	{ SGCHECKBOX, 0, 0, 2,10, 42,1, "Use raw mouse movement data if available" },
-
+	
 	{ SGBUTTON, SG_DEFAULT, 0, 20,13, 10,1, "Done" },
 	{ SGSTOP, 0, 0, 0,0, 0,0, NULL }
 };
@@ -116,7 +116,7 @@ static float read_float_string(char *s, float min, float max, int prec)
 			break;
 		}
 	}
-
+	
 	if (*s == '.' || *s == ',') {
 		s++;
 		for (i=1; i<=prec; i++) {
@@ -136,21 +136,21 @@ static float read_float_string(char *s, float min, float max, int prec)
 			}
 		}
 	}
-
+	
 	if (result<min)
 		result=min;
 	if (result>max)
 		result=max;
-
+	
 	return result;
 }
 
 static void Dialog_SpeedDlg(void)
 {
 	int but;
-
+	
 	SDLGui_CenterDlg(speeddlg);
-
+	
 	/* Set up the dialog from actual values */
 	snprintf(lin_string, sizeof(lin_string), "%#.3f", ConfigureParams.Mouse.fLinScale);	
 	snprintf(exp_string, sizeof(exp_string), "%#.3f", ConfigureParams.Mouse.fExpScale);
@@ -159,14 +159,14 @@ static void Dialog_SpeedDlg(void)
 	} else {
 		speeddlg[DLGSPEED_USERAW].state &= ~SG_SELECTED;
 	}
-
+	
 	/* Draw and process the dialog */
 	do
 	{
 		but = SDLGui_DoDialog(speeddlg);
 	}
 	while (but != DLGSPEED_EXIT && but != SDLGUI_QUIT && but != SDLGUI_ERROR && !bQuitProgram);
-
+	
 	ConfigureParams.Mouse.fLinScale = read_float_string(lin_string, MOUSE_LIN_MIN, MOUSE_LIN_MAX, 3);
 	ConfigureParams.Mouse.fExpScale = read_float_string(exp_string, MOUSE_EXP_MIN, MOUSE_EXP_MAX, 3);
 	ConfigureParams.Mouse.bUseRawMotion = speeddlg[DLGSPEED_USERAW].state&SG_SELECTED ? true : false;
@@ -206,7 +206,7 @@ static void Dialog_TabletDlg(void)
 	tabletdlg[DLGTABLET_SD420].state  &= ~SG_SELECTED;
 	tabletdlg[DLGTABLET_MM961].state  &= ~SG_SELECTED;
 	tabletdlg[DLGTABLET_MM1201].state &= ~SG_SELECTED;
-
+	
 	before = ConfigureParams.Tablet.nTabletType;
 	switch (before) {
 		case TABLET_NONE:
@@ -267,10 +267,10 @@ static void Dialog_TabletDlg(void)
 #define EXP_VERYSLOW (4.0 * EXP_BASE)
 
 /* Set up the dialog from actual values */
-static void DlgMouseSetup(void)
+static void DlgMouse_Setup(void)
 {
 	int i;
-
+	
 	for (i = DLGMOUSE_LIN_VERYSLOW; i <= DLGMOUSE_LIN_CUSTOM; i++) {
 		mousedlg[i].state &= ~SG_SELECTED;
 	}
@@ -281,7 +281,7 @@ static void DlgMouseSetup(void)
 	mousedlg[DLGMOUSE_MAPTOKEY].state &= ~SG_SELECTED;
 	mousedlg[DLGMOUSE_TABLET].state   &= ~SG_SELECTED;
 	mousedlg[DLGMOUSE_AUTOLOCK].state &= ~SG_SELECTED;
-
+	
 	if (ConfigureParams.Mouse.fLinScale == LIN_VERYSLOW) {
 		mousedlg[DLGMOUSE_LIN_VERYSLOW].state |= SG_SELECTED;
 	} else if (ConfigureParams.Mouse.fLinScale == LIN_SLOW) {
@@ -323,7 +323,7 @@ static void DlgMouseSetup(void)
 }
 
 /* Read values from dialog */
-static void DlgMouseRead(void)
+static void DlgMouse_Read(void)
 {
 	if (mousedlg[DLGMOUSE_LIN_VERYSLOW].state&SG_SELECTED) {
 		ConfigureParams.Mouse.fLinScale = LIN_VERYSLOW;
@@ -363,20 +363,20 @@ static void DlgMouseRead(void)
 /**
  * Show and process the Mouse options dialog.
  */
-void Dialog_MouseDlg(void)
+void SDLGui_MouseDlg(void)
 {
 	int but;
-
+	
 	SDLGui_CenterDlg(mousedlg);
-
+	
 	/* Draw and process the dialog */
 	do
 	{
-		DlgMouseSetup();
+		DlgMouse_Setup();
 		
 		but = SDLGui_DoDialog(mousedlg);
 		
-		DlgMouseRead();
+		DlgMouse_Read();
 		
 		switch (but) {
 			case DLGMOUSE_CUSTOMISE:

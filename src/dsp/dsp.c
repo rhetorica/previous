@@ -81,10 +81,10 @@ bool bDspEmulated = false;
 #if ENABLE_DSP_EMU
 void DSP_HandleTXD(int set) {
 	if (set) {
-		Log_Printf(LOG_WARN, "[DSP] Set TXD interrupt");
+		Log_Printf(LOG_INFO, "[DSP] Set TXD interrupt");
 		dsp_txdn_intr = 1;
 	} else {
-		Log_Printf(LOG_WARN, "[DSP] Release TXD interrupt");
+		Log_Printf(LOG_INFO, "[DSP] Release TXD interrupt");
 		dsp_txdn_intr = 0;
 	}
 	scr_check_dsp_interrupt();

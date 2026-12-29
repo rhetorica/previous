@@ -12,7 +12,7 @@ const char DlgMissingFile_fileid[] = "Previous dlgMissingFile.c";
 #include "screen.h"
 #include "dialog.h"
 #include "sdlgui.h"
-#include "file.h"
+#include "filename.h"
 
 
 /* Missing ROM dialog */
@@ -125,7 +125,7 @@ void DlgMissing_Rom(const char* type, char *imgname, const char *defname, bool *
 	snprintf(missingrom_alert, sizeof(missingrom_alert), "%s: ROM file not found!", type);
 	missingromdlg[DLGMISROM_ALERT].txt = missingrom_alert;
 	
-	File_ShrinkName(dlgname_missingrom, imgname, missingromdlg[DLGMISROM_NAME].w);
+	FileName_Shrink(dlgname_missingrom, imgname, missingromdlg[DLGMISROM_NAME].w);
 	
 	missingromdlg[DLGMISROM_NAME].txt = dlgname_missingrom;
 	
@@ -137,7 +137,6 @@ void DlgMissing_Rom(const char* type, char *imgname, const char *defname, bool *
 		missingromdlg[DLGMISROM_REMOVE].txt = "";
 	}
 	
-	
 	/* Draw and process the dialog */
 	do
 	{
@@ -146,13 +145,12 @@ void DlgMissing_Rom(const char* type, char *imgname, const char *defname, bool *
 		{
 				
 			case DLGMISROM_BROWSE:
-				SDLGui_FileConfSelect(dlgname_missingrom, imgname,
-									  missingromdlg[DLGMISROM_NAME].w,
-									  NULL, false);
+				SDLGui_FileConfSelect("Choose a ROM image", dlgname_missingrom, imgname,
+				                      missingromdlg[DLGMISROM_NAME].w, NULL, false);
 				break;
 			case DLGMISROM_DEFAULT:
 				snprintf(imgname, FILENAME_MAX, "%s", defname);
-				File_ShrinkName(dlgname_missingrom, imgname, missingromdlg[DLGMISROM_NAME].w);
+				FileName_Shrink(dlgname_missingrom, imgname, missingromdlg[DLGMISROM_NAME].w);
 				break;
 			case DLGMISROM_REMOVE:
 				*enabled = false;
@@ -167,7 +165,7 @@ void DlgMissing_Rom(const char* type, char *imgname, const char *defname, bool *
 		}
 	}
 	while (but != DLGMISROM_SELECT && but != DLGMISROM_REMOVE &&
-		   but != SDLGUI_QUIT && but != SDLGUI_ERROR && !bQuitProgram);
+	       but != SDLGUI_QUIT && but != SDLGUI_ERROR && !bQuitProgram);
 	
 	Screen_UpdateRect(sdlscrn, 0, 0, 0, 0);
 	Screen_ShowCursor(bOldMouseVisibility);
@@ -188,7 +186,7 @@ void DlgMissing_Disk(const char* type, int num, char *imgname, bool *inserted, b
 	
 	bool bOldMouseVisibility;
 	bOldMouseVisibility = Screen_ShowCursor(true);
-
+	
 	SDLGui_CenterDlg(missingdiskdlg);
 	
 	/* Set up dialog to actual values: */
@@ -198,10 +196,9 @@ void DlgMissing_Disk(const char* type, int num, char *imgname, bool *inserted, b
 	snprintf(missingdisk_disk, sizeof(missingdisk_disk), "%s %i:", type, num);
 	missingdiskdlg[DLGMISDSK_DRIVE].txt = missingdisk_disk;
 	
-	File_ShrinkName(dlgname_missingdisk, imgname, missingdiskdlg[DLGMISDSK_NAME].w);
+	FileName_Shrink(dlgname_missingdisk, imgname, missingdiskdlg[DLGMISDSK_NAME].w);
 	
 	missingdiskdlg[DLGMISDSK_NAME].txt = dlgname_missingdisk;
-	
 	
 	/* Draw and process the dialog */
 	do
@@ -210,12 +207,13 @@ void DlgMissing_Disk(const char* type, int num, char *imgname, bool *inserted, b
 			missingdiskdlg[DLGMISDSK_PROTECT].txt = "read-only";
 		else
 			missingdiskdlg[DLGMISDSK_PROTECT].txt = "";
-
+		
 		but = SDLGui_DoDialog(missingdiskdlg);
 		switch (but)
 		{
 			case DLGMISDSK_BROWSE:
-				SDLGui_FileConfSelect(dlgname_missingdisk, imgname, missingdiskdlg[DLGMISDSK_NAME].w, wp, false);
+				SDLGui_FileConfSelect("Choose a disk image", dlgname_missingdisk, imgname,
+				                      missingdiskdlg[DLGMISDSK_NAME].w, wp, false);
 				break;
 			case DLGMISDSK_REMOVE:
 				*inserted = false;
@@ -231,7 +229,7 @@ void DlgMissing_Disk(const char* type, int num, char *imgname, bool *inserted, b
 		}
 	}
 	while (but != DLGMISDSK_SELECT && but != DLGMISDSK_REMOVE &&
-		   but != SDLGUI_QUIT && but != SDLGUI_ERROR && !bQuitProgram);
+	       but != SDLGUI_QUIT && but != SDLGUI_ERROR && !bQuitProgram);
 	
 	Screen_UpdateRect(sdlscrn, 0, 0, 0, 0);
 	Screen_ShowCursor(bOldMouseVisibility);
@@ -240,7 +238,7 @@ void DlgMissing_Disk(const char* type, int num, char *imgname, bool *inserted, b
 
 /*-----------------------------------------------------------------------*/
 /**
- * Show and process the missing disk dialog.
+ * Show and process the missing directory dialog.
  */
 void DlgMissing_Dir(const char* type, char *dirname, const char *defname)
 {
@@ -262,34 +260,33 @@ void DlgMissing_Dir(const char* type, char *dirname, const char *defname)
 	snprintf(missingdir_dir, sizeof(missingdir_dir), "%s directory:", type);
 	missingdirdlg[DLGMISDIR_NAME].txt = missingdir_dir;
 	
-	File_ShrinkName(dlgname_missingdir, dirname, missingdirdlg[DLGMISDIR_NAME].w);
+	FileName_Shrink(dlgname_missingdir, dirname, missingdirdlg[DLGMISDIR_NAME].w);
 	
 	missingdirdlg[DLGMISDIR_NAME].txt = dlgname_missingdir;
 	
-	
 	/* Draw and process the dialog */
 	do
-	{		
+	{
 		but = SDLGui_DoDialog(missingdirdlg);
 		switch (but)
 		{
 			case DLGMISDIR_BROWSE:
-				SDLGui_DirConfSelect(dlgname_missingdir, dirname, missingdirdlg[DLGMISDIR_NAME].w);
+				SDLGui_DirConfSelect("Choose a folder", dlgname_missingdir, dirname, missingdirdlg[DLGMISDIR_NAME].w);
 				break;
 			case DLGMISDIR_DEFAULT:
 				snprintf(dirname, FILENAME_MAX, "%s", defname);
-				File_ShrinkName(dlgname_missingdir, dirname, missingdirdlg[DLGMISDIR_NAME].w);
+				FileName_Shrink(dlgname_missingdir, dirname, missingdirdlg[DLGMISDIR_NAME].w);
 				break;
 			case DLGMISDIR_QUIT:
 				bQuitProgram = true;
 				break;
-
+				
 			default:
 				break;
 		}
 	}
 	while (but != DLGMISDIR_SELECT && 
-		   but != SDLGUI_QUIT && but != SDLGUI_ERROR && !bQuitProgram);
+	       but != SDLGUI_QUIT && but != SDLGUI_ERROR && !bQuitProgram);
 	
 	Screen_UpdateRect(sdlscrn, 0, 0, 0, 0);
 	Screen_ShowCursor(bOldMouseVisibility);

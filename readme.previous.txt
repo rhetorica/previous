@@ -1,6 +1,6 @@
 
 
-                                  Previous 4.5
+                                  Previous 4.6
 
 
 
@@ -91,6 +91,9 @@ installation of NeXTstep. The netboot feature requires a case sensitive file
 system and extended file attributes (sys/xattr.h) being available on the host 
 system.
 
+Previous can be configured and run from the command line. See remote.howto.txt
+for details.
+
 
  3) Compiling and installing
  ---------------------------
@@ -98,7 +101,7 @@ system.
 For using Previous, you need to have installed the following libraries:
 
 Required:
-  > The SDL3 library v3.2.0 or later (http://www.libsdl.org)
+  > The SDL3 library v3.2.12 or later (http://www.libsdl.org)
 
 Optional:
   > The zlib compression library (https://www.zlib.net)
@@ -165,7 +168,7 @@ not yet emulated. Status of the individual components is as follows:
   MO drive        good
   Floppy drive    good
   Ethernet        good
-  Serial          partial
+  Serial          good
   Printer         good
   Sound           good
   Keyboard        good
@@ -191,8 +194,8 @@ Issues in Previous:
     compared to real hardware.
   > 68882 transcendental FPU instructions produce results identical to 68040 
     FPSP. The results are slightly different from real 68882 results.
-  > Diagnostic tests for Ethernet fail. Diagnostic tests for Monitor/Sound may 
-    fail due to timing issues. Disable sound to pass Monitor/Sound diagnostics.
+  > Diagnostic tests for Monitor/Sound may fail due to timing issues. Disable 
+    sound to pass Monitor/Sound diagnostics.
   > Background DMA Read from DSP test menu of the diagnostics utility fails for 
     an unknown reason. The test program is probably faulty. It sets the DMA 
     channel to the wrong direction.
@@ -216,6 +219,8 @@ Issues in NeXTstep:
   > NeXTstep 2.0 Magenta (beta version of NeXTstep 2.0) does not work on 
     68040 based machines due to a bug in the FPSP unimplemented packed format 
     handler.
+  > Printer diagnostics cause a double fault on 68030 if run after SCSI or Disk
+    test.
 
 
  6) Release notes
@@ -490,6 +495,19 @@ Previous v4.5:
   > Fixes bug in 68030 MMU that could cause rare guest system crashes.
   > Fixes bug that made it possible to select invalid SCSI targets.
 
+Previous v4.6:
+  > Adds support for connecting the serial ports to host inputs and outputs.
+  > Adds support for running in alternate console mode.
+  > Adds support for setting options through a command line interface.
+  > Adds support for remote control.
+  > Adds support for changing log level by modifying the configuration file.
+  > Improves Ethernet controller and DMA emulation to pass diagnostic tests.
+  > Improves reliability of sound input and accuracy of mu-law conversion.
+  > Improves scroll wheel handling in GUI and arrow key mapping.
+  > Fixes bug that caused wrong status if TFTP boot file was not found.
+  > Fixes bug that prevented extended file attributes to be saved on Linux.
+  > Fixes bug that crashed ditool when output directory could not be created.
+
 
  7) Running Previous
  -------------------
@@ -576,7 +594,7 @@ Special thanks go to Gavin Thomas Nicol, Piotr Twarecki, Toni Wilen, Michael
 Bosshard, Thomas Huth, Olivier Galibert, Jason Eckhardt, Jason Stevens, Daniel 
 L'Hommedieu, Tomaz Slivnik, Vaughan Kaufman, Peter Leonard, Brent Spillner, 
 Frank Wegmann, Grzegorz Szwoch, Michael Engel, Izumi Tsutsui, William
-Barnett-Lewis, Samantha Halliday and Jeffrey Bergier!
+Barnett-Lewis, Samantha Halliday, Jeffrey Bergier and Dani Sarfati!
 
 This emulator would not exist without their help.
 

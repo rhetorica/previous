@@ -154,12 +154,12 @@ void enet_slirp_input(uint8_t *pkt, int pkt_len) {
 
 void enet_slirp_stop(void) {
     if (slirp_started) {
-        Log_Printf(LOG_WARN, "Stopping SLIRP");
+        Log_Printf(LOG_INFO, "Stopping SLIRP");
         slirp_started=0;
         host_thread_wait(tick_func_handle);
         host_mutex_destroy(slirp_mutex);
         while (QueuePeek(slirpq)>0) {
-            Log_Printf(LOG_WARN, "Flushing SLIRP queue");
+            Log_Printf(LOG_INFO, "Flushing SLIRP queue");
             free(QueueDelete(slirpq));
         }
         QueueDestroy(slirpq);
@@ -175,7 +175,7 @@ void enet_slirp_start(uint8_t *mac) {
     struct in_addr guest_addr;
     
     if (!slirp_inited) {
-        Log_Printf(LOG_WARN, "Initializing SLIRP");
+        Log_Printf(LOG_INFO, "Initializing SLIRP");
         slirp_inited=1;
         slirp_init(&guest_addr);
         slirp_redir(0, 42320, guest_addr, 20); /* ftp data */
@@ -185,7 +185,7 @@ void enet_slirp_start(uint8_t *mac) {
         slirp_redir(0, 42380, guest_addr, 80); /* http */
     }
     if (slirp_inited && !slirp_started) {
-        Log_Printf(LOG_WARN, "Starting SLIRP (%02x:%02x:%02x:%02x:%02x:%02x)",
+        Log_Printf(LOG_INFO, "Starting SLIRP (%02x:%02x:%02x:%02x:%02x:%02x)",
                    mac[0],mac[1],mac[2],mac[3],mac[4],mac[5]);
         memcpy(client_ethaddr, mac, 6);
         slirp_started=1;

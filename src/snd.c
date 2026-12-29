@@ -4,7 +4,9 @@
   This file is distributed under the GNU General Public License, version 2
   or at your option any later version. Read the file gpl.txt for details.
 
-  This file contains a simulation of Soundbox sound processing and I/O. 
+  This file contains a simulation of Soundbox sound processing and I/O. It 
+  includes a simulation of the MC145503 Codec-Filter Mu-Law conversion and
+  the SAA7320 Stereo DAC de-emphasis filter.
 */
 const char Snd_fileid[] = "Previous snd.c";
 
@@ -47,19 +49,11 @@ static struct {
 #define BIAS 0x84       /* define the add-in bias for 16 bit samples */
 #define CLIP 32635
 
-static const uint8_t exp_lut[256] = {
-    0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
-    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-    5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+static const uint8_t exp_lut[128] = {
+    0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4,
     5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
     7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
     7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
     7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
@@ -67,26 +61,26 @@ static const uint8_t exp_lut[256] = {
 };
 
 static uint8_t snd_make_ulaw(int16_t sample) {
-    uint8_t sign, exponent, mantissa;
-    uint8_t ulawbyte;
+    uint8_t sign, exponent, mantissa, ulawbyte;
+    uint16_t magnitude;
     
     /** get the sample into sign-magnitude **/
-    sign = (sample >> 8) & 0x80;  /* set aside the sign */
-    if (sign != 0) {
-        sample = -sample;         /* get magnitude */
+    if (sample < 0) {
+        sign = 0x80;
+        magnitude = sample < -CLIP ? CLIP : -sample;
+    } else {
+        sign = 0x00;
+        magnitude = sample >  CLIP ? CLIP :  sample;
     }
-    /* sample can be zero because we can overflow in the inversion,
-     * checking against the unsigned version solves this */
-    if (((uint16_t) sample) > CLIP)
-        sample = CLIP;            /* clip the magnitude */
     
     /** convert from 16 bit linear to ulaw **/
-    sample = sample + BIAS;
-    exponent = exp_lut[(sample >> 7) & 0xFF];
-    mantissa = (sample >> (exponent + 3)) & 0x0F;
+    magnitude += BIAS;
+    exponent = exp_lut[(magnitude >> 8) & 0x7F];
+    mantissa = (magnitude >> (exponent + 3)) & 0x0F;
     ulawbyte = ~(sign | (exponent << 4) | mantissa);
     
-    return ulawbyte;
+    /** return result after zero code suppression **/
+    return ulawbyte ? ulawbyte : 0x02;
 }
 
 /* This variable stores four ulaw samples */
@@ -203,7 +197,7 @@ static int snd_send_samples(uint8_t* buf, int len) {
             len *= 2;
             break;
         default:
-            Log_Printf(LOG_WARN, "[Sound] Error: Unknown sound output mode!");
+            Log_Printf(LOG_ERROR, "[Sound] Error: Unknown sound output mode!");
             return 0;
     }
     snd_adjust_volume_and_deemphasis(buf, len);
@@ -268,12 +262,12 @@ static void snd_save_volume_reg(void) {
         vol_data = SND_MAX_VOL;
     }
     if (chan_lr & 1) {
-        Log_Printf(LOG_WARN, "[Sound] Setting gain of left channel to %d dB", (int)vol_data * -2);
+        Log_Printf(LOG_INFO, "[Sound] Setting gain of left channel to %d dB", (int)vol_data * -2);
         sndout_state.attenuation[0] = vol_data;
         sndout_state.volume[0] = snd_get_volume_factor(vol_data);
     }
     if (chan_lr & 2) {
-        Log_Printf(LOG_WARN, "[Sound] Setting gain of right channel to %d dB", (int)vol_data * -2);
+        Log_Printf(LOG_INFO, "[Sound] Setting gain of right channel to %d dB", (int)vol_data * -2);
         sndout_state.attenuation[1] = vol_data;
         sndout_state.volume[1] = snd_get_volume_factor(vol_data);
     }
@@ -323,36 +317,36 @@ static bool sound_dsp_active    = false;
 
 static void sound_unpause(void) {
     if (!sound_output_inited && ConfigureParams.Sound.bEnableSound) {
-        Log_Printf(LOG_WARN, "[Sound] Initialising output.");
+        Log_Printf(LOG_INFO, "[Sound] Initialising output.");
         Audio_Output_Init(2, SND_CDDA_FREQUENCY);
         sound_output_inited = true;
     }
     if (sound_output_active && sound_output_inited) {
-        Log_Printf(LOG_WARN, "[Sound] Starting output.");
+        Log_Printf(LOG_INFO, "[Sound] Starting output.");
         Audio_Output_Enable(true);
     }
     if (sound_input_active && ConfigureParams.Sound.bEnableSound) {
-        Log_Printf(LOG_WARN, "[Sound] Starting input.");
+        Log_Printf(LOG_INFO, "[Sound] Starting input.");
         Audio_Input_InitAndEnable(1, SND_CODEC_FREQUENCY);
     }
     if (sound_dsp_active && ConfigureParams.Sound.bEnableSound) {
-        Log_Printf(LOG_WARN, "[Sound] Starting DSP input.");
+        Log_Printf(LOG_INFO, "[Sound] Starting DSP input.");
         Audio_DSP_InitAndEnable(2, SND_CDDA_FREQUENCY);
     }
 }
 
 static void sound_pause(void) {
     if (sound_output_inited) {
-        Log_Printf(LOG_WARN, "[Sound] Uninitialising output.");
+        Log_Printf(LOG_INFO, "[Sound] Uninitialising output.");
         sound_output_inited = false;
         Audio_Output_UnInit();
     }
     if (sound_input_active) {
-        Log_Printf(LOG_WARN, "[Sound] Stopping input.");
+        Log_Printf(LOG_INFO, "[Sound] Stopping input.");
         Audio_Input_UnInit();
     }
     if (sound_dsp_active) {
-        Log_Printf(LOG_WARN, "[Sound] Stopping DSP input.");
+        Log_Printf(LOG_INFO, "[Sound] Stopping DSP input.");
         Audio_DSP_UnInit();
     }
 }
@@ -512,7 +506,7 @@ void SND_In_Handler(void) {
     /* Process 256 samples at a time and then sync */
     while (count < 256) {
         if (Audio_Input_Buffer_Get(&sample) < 0) {
-            Log_Printf(LOG_WARN, "[Sound] Waiting for sound input data");
+            Log_Printf(LOG_INFO, "[Sound] Waiting for sound input data");
             count = 256; /* Long delay */
             break;
         }
@@ -533,7 +527,7 @@ void SND_In_Handler(void) {
     
     /* If we accumulated too much data write it fast */
     if (Audio_Input_Buffer_Size() > 8192) { /* this is 4096 ulaw samples equaling about 0.5 seconds */
-        Log_Printf(LOG_WARN, "[Sound] Writing input data fast");
+        Log_Printf(LOG_INFO, "[Sound] Writing input data fast");
         count = 16; /* Short delay */
     }
     

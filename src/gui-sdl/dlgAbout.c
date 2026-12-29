@@ -38,7 +38,7 @@ static SGOBJ aboutdlg[] =
 /**
  * Show the "about" dialog:
  */
-void Dialog_AboutDlg(void)
+void SDLGui_AboutDlg(void)
 {
 	if ((int)strlen(aboutstr) > aboutdlg[0].w)
 	{

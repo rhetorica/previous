@@ -10,7 +10,7 @@ const char DlgFloppy_fileid[] = "Previous dlgFloppy.c";
 #include "configuration.h"
 #include "dialog.h"
 #include "sdlgui.h"
-#include "file.h"
+#include "filename.h"
 #include "floppy.h"
 
 
@@ -80,7 +80,7 @@ static SGOBJ flpdlg[] =
 /**
  * Show and process the floppy dialog.
  */
-void DlgFloppy_Main(void)
+void SDLGui_FloppyDlg(void)
 {
 	int but;
 	char dlgname_flp[FLP_MAX_DRIVES][64];
@@ -91,7 +91,7 @@ void DlgFloppy_Main(void)
 	
 	/* Floppy disk image: */
 	if (ConfigureParams.Floppy.drive[0].bDriveConnected && ConfigureParams.Floppy.drive[0].bDiskInserted) {
-		File_ShrinkName(dlgname_flp[0], ConfigureParams.Floppy.drive[0].szImageName,
+		FileName_Shrink(dlgname_flp[0], ConfigureParams.Floppy.drive[0].szImageName,
 						flpdlg[FLPDLG_DISKNAME0].w);
 		flpdlg[FLPDLG_INSERT0].txt = "Eject";
 	} else {
@@ -101,7 +101,7 @@ void DlgFloppy_Main(void)
 	flpdlg[FLPDLG_DISKNAME0].txt = dlgname_flp[0];
 #if DUAL_FLOPPY_DRIVE
 	if (ConfigureParams.Floppy.drive[1].bDriveConnected && ConfigureParams.Floppy.drive[1].bDiskInserted) {
-		File_ShrinkName(dlgname_flp[1], ConfigureParams.Floppy.drive[1].szImageName,
+		FileName_Shrink(dlgname_flp[1], ConfigureParams.Floppy.drive[1].szImageName,
 						flpdlg[FLPDLG_DISKNAME1].w);
 		flpdlg[FLPDLG_INSERT1].txt = "Eject";
 	} else {
@@ -144,8 +144,8 @@ void DlgFloppy_Main(void)
 		{
 			case FLPDLG_INSERT0:
 				if (!ConfigureParams.Floppy.drive[0].bDiskInserted) {
-					if (SDLGui_FileConfSelect(dlgname_flp[0], ConfigureParams.Floppy.drive[0].szImageName,
-											  flpdlg[FLPDLG_DISKNAME0].w, &ConfigureParams.Floppy.drive[0].bWriteProtected, false)) {
+					if (SDLGui_FileConfSelect("Choose a floppy disk image", dlgname_flp[0], ConfigureParams.Floppy.drive[0].szImageName,
+					                          flpdlg[FLPDLG_DISKNAME0].w, &ConfigureParams.Floppy.drive[0].bWriteProtected, false)) {
 						if (Floppy_Insert(0)) {
 							DlgAlert_Notice(FLPDLG_BADSIZE_ERROR);
 							ConfigureParams.Floppy.drive[0].bWriteProtected = false;
@@ -186,8 +186,8 @@ void DlgFloppy_Main(void)
 #if DUAL_FLOPPY_DRIVE
 			case FLPDLG_INSERT1:
 				if (!ConfigureParams.Floppy.drive[1].bDiskInserted) {
-					if (SDLGui_FileConfSelect(dlgname_flp[1], ConfigureParams.Floppy.drive[1].szImageName,
-											  flpdlg[FLPDLG_DISKNAME1].w, &ConfigureParams.Floppy.drive[1].bWriteProtected, false)) {
+					if (SDLGui_FileConfSelect("Choose a floppy disk image", dlgname_flp[1], ConfigureParams.Floppy.drive[1].szImageName,
+					                          flpdlg[FLPDLG_DISKNAME1].w, &ConfigureParams.Floppy.drive[1].bWriteProtected, false)) {
 						if (Floppy_Insert(1)) {
 							DlgAlert_Notice(FLPDLG_BADSIZE_ERROR);
 							ConfigureParams.Floppy.drive[1].bWriteProtected = false;

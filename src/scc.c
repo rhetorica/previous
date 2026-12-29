@@ -9,6 +9,7 @@
 */
 const char Scc_fileid[] = "Previous scc.c";
 
+#include "main.h"
 #include "ioMem.h"
 #include "ioMemTables.h"
 #include "m68000.h"
@@ -18,13 +19,360 @@ const char Scc_fileid[] = "Previous scc.c";
 #include "dma.h"
 #include "tablet.h"
 
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#if HAVE_TERMIOS_H
+#include <termios.h>
+#endif
+#ifdef _WIN32
+#include <windows.h>
+#include <io.h>
+#endif
+
+#ifndef O_NONBLOCK
+#ifdef O_NDELAY
+#define O_NONBLOCK O_NDELAY
+#else
+#define O_NONBLOCK 0
+#endif
+#endif
+
 #define LOG_SCC_LEVEL     LOG_DEBUG
 #define LOG_SCC_IO_LEVEL  LOG_DEBUG
 #define LOG_SCC_REG_LEVEL LOG_DEBUG
 
 
+/* SCC host interface */
+#define SCC_HOST_POLL_TIME 1000  /* receive 1 character per ms */
+#define SCC_RX  1                /* receive from host */
+#define SCC_TX  0                /* transmit to host */
+static bool scc_host_rx = false; /* can receive characters from host */
+static int  scc_host_log = -1;   /* saved log level */
+static int  scc_host_fd[SCC_MAX_CHANNELS][2] = {{-1,-1},{-1,-1}};     /* file descriptors */
+static int  scc_host_flags[SCC_MAX_CHANNELS][2] = {{-1,-1},{-1,-1}};  /* file fcntl flags */
+#if HAVE_TERMIOS_H
+static struct termios scc_host_term[SCC_MAX_CHANNELS][2] = {0};       /* saved host terminal config */
+static int scc_host_term_fd[SCC_MAX_CHANNELS][2] = {{-1,-1},{-1,-1}}; /* terminals to be restored */
+#endif
+
+/* Check for file descriptors pointing to the same file */
+static bool scc_host_compare_fd(int fd1, int fd2) {
+#ifdef _WIN32
+    if (fd1 >= 0 && fd2 >= 0) {
+        intptr_t osf1 = _get_osfhandle(fd1);
+        intptr_t osf2 = _get_osfhandle(fd2);
+        if (osf1 >= 0 && osf2 >= 0) {
+            DWORD mode1, mode2;
+            BY_HANDLE_FILE_INFORMATION info1, info2;
+            if (GetFileInformationByHandle((HANDLE)osf1, &info1) &&
+                GetFileInformationByHandle((HANDLE)osf2, &info2)) {
+                return (info1.dwVolumeSerialNumber == info2.dwVolumeSerialNumber) &&
+                       (info1.nFileIndexHigh == info2.nFileIndexHigh) &&
+                       (info1.nFileIndexLow == info2.nFileIndexLow);
+            }
+            return GetConsoleMode((HANDLE)osf1, &mode1) && GetConsoleMode((HANDLE)osf2, &mode2);
+        }
+    }
+    return false;
+#else
+    struct stat stat1, stat2;
+    if (fd1 < 0 || fd2 < 0 || fstat(fd1, &stat1) < 0 || fstat(fd2, &stat2) < 0) {
+        return false;
+    }
+    return (stat1.st_dev == stat2.st_dev) && (stat1.st_ino == stat2.st_ino);
+#endif
+}
+
+/* Check specified array for duplicate files */
+static bool scc_host_duplicate_fd(int (*fds)[2], int fd) {
+    int i, j;
+    for (i = 0; i < SCC_MAX_CHANNELS; i++) {
+        for (j = 0; j < 2; j++) {
+            if (scc_host_compare_fd(fds[i][j], fd)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* Set and restore host terminal configuration */
+static void scc_host_term_set_raw(int ch, int read) {
+#if HAVE_TERMIOS_H
+    int fd = scc_host_fd[ch][read];
+    if (isatty(fd) && !scc_host_duplicate_fd(scc_host_term_fd, fd)) {
+        struct termios new;
+        if (tcgetattr(fd, &new) >= 0) {
+            scc_host_term[ch][read] = new;
+            new.c_cflag |= (CLOCAL | CREAD);
+            new.c_lflag &= ~(ICANON | ECHO | ECHOE | ISIG);
+            new.c_iflag &= ~(ICRNL);
+            if (tcsetattr(fd, TCSANOW, &new) >= 0) {
+                scc_host_term_fd[ch][read] = fd;
+                return;
+            }
+        }
+        Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot set raw terminal", 'A' + ch);
+    }
+#endif
+}
+
+static void scc_host_term_restore(int ch, int read) {
+#if HAVE_TERMIOS_H
+    if (scc_host_term_fd[ch][read] >= 0) {
+        if (tcsetattr(scc_host_term_fd[ch][read], TCSANOW, &scc_host_term[ch][read]) < 0) {
+            Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot restore raw terminal", 'A' + ch);
+        }
+        memset(&scc_host_term[ch][read], 0, sizeof(struct termios));
+        scc_host_term_fd[ch][read] = -1;
+    }
+#endif
+}
+
+/* Open and close file for I/O */
+static void scc_host_close(int ch, int read) {
+    int fd = scc_host_fd[ch][read];
+    if (fd >= 0) {
+#ifdef F_GETFL
+        int flags = scc_host_flags[ch][read];
+        if (flags >= 0) {
+            if (fcntl(fd, F_SETFL, flags) < 0) {
+                Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot restore flags", 'A' + ch);
+            }
+        }
+#endif
+        if (fd != STDIN_FILENO && fd != STDOUT_FILENO && fd != STDERR_FILENO) {
+            close(fd);
+        }
+    }
+    scc_host_fd[ch][read] = scc_host_flags[ch][read] = -1;
+}
+
+static int scc_host_open(int ch, int read, char* filename, int flags, int mode) {
+    int fd;
+    if (strcmp(filename, "stdin") == 0) {
+        fd = STDIN_FILENO;
+    } else if (strcmp(filename, "stdout") == 0) {
+        fd = STDOUT_FILENO;
+    } else if (strcmp(filename, "stderr") == 0) {
+        fd = STDERR_FILENO;
+    } else {
+        fd = mode ? open(filename, flags, mode) : open(filename, flags);
+    }
+    if (fd >= 0) {
+#ifdef _WIN32
+        _setmode(fd, _O_BINARY);
+#endif
+#ifdef F_GETFL
+        flags = fcntl(fd, F_GETFL, 0);
+        if (flags < 0 || (!(flags & O_NONBLOCK) && fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)) {
+            Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot set flags for '%s'", 'A' + ch, filename);
+            scc_host_fd[ch][read] = fd;
+            scc_host_close(ch, read);
+            return -1;
+        }
+        if (!scc_host_duplicate_fd(scc_host_fd, fd)) {
+            scc_host_flags[ch][read] = flags;
+        }
+#endif
+        scc_host_fd[ch][read] = fd;
+        return 0;
+    }
+    return -1;
+}
+
+/* Initialise and uninitialise SCC host interface */
+static void scc_host_init_channel(int ch) {
+    char* in  = ConfigureParams.Serial.channel[ch].szInputName;
+    char* out = ConfigureParams.Serial.channel[ch].szOutputName;
+    
+    if (!ConfigureParams.Serial.channel[ch].bEnabled)
+        return;
+    
+    if (in[0] && strcmp(in, out) == 0) {
+        /* Same file for both directions: only for tty devices */
+        if (scc_host_open(ch, SCC_RX, in, O_RDWR | O_NONBLOCK | O_APPEND, 0) < 0) {
+            Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open device '%s': %s", 'A' + ch, in, strerror(errno));
+        } else if (isatty(scc_host_fd[ch][SCC_RX])) {
+            Log_Printf(LOG_INFO, "[SCC] Channel %c: Input and output from '%s'", 'A' + ch, in);
+            scc_host_fd[ch][SCC_TX] = scc_host_fd[ch][SCC_RX];
+            scc_host_term_set_raw(ch, SCC_RX);
+        } else {
+            Log_Printf(LOG_INFO, "[SCC] Setting channel %c input and output "
+                       "to the same file only works with tty devices.", 'A' + ch);
+            scc_host_close(ch, SCC_RX);
+        }
+    } else {
+        if (in[0]) {
+            if (scc_host_open(ch, SCC_RX, in, O_RDONLY | O_NONBLOCK, 0) < 0) {
+                Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open input file '%s': %s", 'A' + ch, in, strerror(errno));
+            } else {
+                Log_Printf(LOG_INFO, "[SCC] Channel %c: Input from '%s'", 'A' + ch, in);
+                scc_host_term_set_raw(ch, SCC_RX);
+            }
+        }
+        if (out[0]) {
+            if (scc_host_open(ch, SCC_TX, out, O_CREAT | O_WRONLY | O_NONBLOCK | O_APPEND, S_IRUSR | S_IWUSR) < 0) {
+                Log_Printf(LOG_ERROR, "[SCC] Channel %c: Cannot open output file '%s': %s", 'A' + ch, out, strerror(errno));
+            } else {
+                Log_Printf(LOG_INFO, "[SCC] Channel %c: Output to '%s'", 'A' + ch, out);
+                scc_host_term_set_raw(ch, SCC_TX);
+            }
+        }
+    }
+}
+
+static void SCC_Host_Init(void) {
+    int i, log_fd;
+    FILE* log_file = Log_GetFile(LOG_ERROR);
+    
+    log_fd = log_file ? fileno(log_file) : -1;
+    
+    for (i = 0; i < SCC_MAX_CHANNELS; i++) {
+        scc_host_init_channel(i);
+    }
+    if (scc_host_fd[0][SCC_RX] >= 0 || scc_host_fd[1][SCC_RX] >= 0) {
+        scc_host_rx = true;
+        CycInt_AddCycleTimeEvent(SCC_HOST_POLL_TIME, 0, EVENT_SCC_RX);
+    }
+    if (ConfigureParams.Boot.bSerialConsole && (scc_host_fd[0][SCC_RX] < 0 || scc_host_fd[0][SCC_TX] < 0)) {
+        Log_Printf(LOG_INFO, "[SCC] Channel A not connected to host. Serial console disabled!");
+        ConfigureParams.Boot.bSerialConsole = false;
+    }
+    /* Disable logging if we are reading or writing to the log file. */
+    if (scc_host_duplicate_fd(scc_host_fd, log_fd)) {
+        Log_Printf(LOG_INFO, "[SCC] Log messages disabled");
+        scc_host_log = ConfigureParams.Log.nTextLogLevel;
+        ConfigureParams.Log.nTextLogLevel = LOG_ERROR;
+        Log_SetLevels();
+    }
+}
+
+void SCC_Host_UnInit(void) {
+    int i;
+    scc_host_rx = false;
+    for (i = 0; i < SCC_MAX_CHANNELS; i++) {
+        scc_host_term_restore(i, SCC_RX);
+        scc_host_term_restore(i, SCC_TX);
+        if (scc_host_fd[i][SCC_RX] == scc_host_fd[i][SCC_TX]) {
+            scc_host_fd[i][SCC_TX] = -1;
+        }
+        scc_host_close(i, SCC_RX);
+        scc_host_close(i, SCC_TX);
+    }
+    if (scc_host_log >= 0) {
+        ConfigureParams.Log.nTextLogLevel = scc_host_log;
+        Log_SetLevels();
+        scc_host_log = -1;
+        Log_Printf(LOG_INFO, "\n[SCC] Log messages restored");
+    }
+}
+
+void SCC_Host_Reset(void) {
+    SCC_Host_UnInit();
+    SCC_Host_Init();
+}
+
+
+/* Check input for quit sequence and guest output for exit string */
+static uint8_t scc_exit_text[1024];
+static size_t  scc_exit_len;
+static size_t  scc_exit_pos[SCC_MAX_CHANNELS];
+
+void SCC_Host_SetExitText(const char *text) {
+    scc_exit_len = strlen(text);
+    if (scc_exit_len < sizeof(scc_exit_text)) {
+        memcpy(scc_exit_text, text, scc_exit_len + 1);
+    } else {
+        Log_Printf(LOG_ERROR, "[SCC] Exit text too long");
+        scc_exit_text[0] = '\0';
+        scc_exit_len = 0;
+    }
+    scc_exit_pos[0] = scc_exit_pos[1] = 0;
+}
+
+static void scc_host_match_output(int ch, uint8_t val) {
+    size_t* pos = &scc_exit_pos[ch];
+    
+    /* Simple restartable match. Good enough for marker strings. */
+    if (val == scc_exit_text[*pos]) {
+        if (++*pos == scc_exit_len) {
+            Log_Printf(LOG_INFO, "[SCC] Exit text seen on channel %c", 'A' + ch);
+            scc_exit_len = 0;
+            Main_RequestQuit(false, QUIT_OK);
+        }
+    } else {
+        *pos = (val == scc_exit_text[0]) ? 1 : 0;
+    }
+}
+
+static bool scc_host_match_input(int ch, uint8_t val) {
+    static bool listen[SCC_MAX_CHANNELS];
+    
+    if (listen[ch]) {
+        listen[ch] = false;
+        if (val == 'x') {
+            Log_Printf(LOG_INFO, "[SCC] Quit sequence received on channel %c", 'A' + ch);
+            Main_RequestQuit(false, QUIT_OK);
+            return false;
+        }
+    } else if (val == 0x01) { /* ctrl-A */
+        listen[ch] = true;
+        return false;
+    }
+    return true;
+}
+
+/* Host I/O interface */
+static void scc_write_to_host(int ch, uint8_t val) {
+    if (scc_host_fd[ch][SCC_TX] >= 0) {
+        ssize_t nb;
+        if (ch == 0 && ConfigureParams.Boot.bSerialConsole) {
+            val &= 0x7f; /* fixes alternate console on Turbo systems */
+        }
+        do {
+            nb = write(scc_host_fd[ch][SCC_TX], &val, 1);
+        } while (nb < 0 && errno == EINTR);
+        if (nb < 0 && errno != EAGAIN) {
+            Log_Printf(LOG_ERROR, "[SCC] Channel %c: Write failed (%s)", 'A' + ch, strerror(errno));
+        }
+    }
+    if (scc_exit_len) {
+        scc_host_match_output(ch, val);
+    }
+}
+
+static bool scc_read_from_host(int ch, uint8_t *val) {
+    ssize_t nb;
+    if (scc_host_fd[ch][SCC_RX] < 0) {
+        return false;
+    }
+    do {
+#ifdef _WIN32
+        /* On Windows only read from a pipe if data is available (work around missing O_NONBLOCK) */
+        HANDLE h = (HANDLE)_get_osfhandle(scc_host_fd[ch][SCC_RX]);
+        DWORD n;
+        if (GetFileType(h) == FILE_TYPE_PIPE && (!PeekNamedPipe(h, NULL, 0, NULL, &n, NULL) || !n)) {
+            nb = 0;
+            break;
+        }
+#endif
+        nb = read(scc_host_fd[ch][SCC_RX], val, 1);
+    } while (nb < 0 && errno == EINTR);
+    
+    if (nb == 1) {
+        if (scc_host_match_input(ch, *val)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+
 /* SCC Registers */
-struct {
+static struct {
     uint8_t rreg[16];
     uint8_t wreg[16];
     
@@ -32,7 +380,7 @@ struct {
     uint8_t clock;
 } scc[2];
 
-uint8_t scc_register_pointer = 0;
+static uint8_t scc_register_pointer = 0;
 
 
 /* Read Registers */
@@ -278,7 +626,7 @@ static void scc_release_interrupt(uint8_t intr) {
 
 /* Reset functions */
 static void scc_channel_reset(int ch) {
-    Log_Printf(LOG_WARN, "[SCC] Reset channel %c\n", ch?'B':'A');
+    Log_Printf(LOG_INFO, "[SCC] Reset channel %c\n", ch?'B':'A');
     
     scc[ch].wreg[0] = 0x00;
     scc[ch].wreg[1] &= ~0xDB;
@@ -313,7 +661,12 @@ static void scc_hard_reset(void) {
     scc[1].wreg[14] = (scc[1].wreg[14]&~0x3F)|0x20;
 
     set_interrupt(INT_SCC, RELEASE_INT);
-    CycInt_RemovePendingEvent(EVENT_SCC_IO);
+    CycInt_RemovePendingEvent(EVENT_SCC_TX);
+    CycInt_RemovePendingEvent(EVENT_SCC_RX);
+    
+    if (scc_host_rx) {
+        CycInt_AddCycleTimeEvent(SCC_HOST_POLL_TIME, 0, EVENT_SCC_RX);
+    }
 }
 
 
@@ -338,7 +691,7 @@ static void scc_send(int ch, uint8_t val) {
         if (ch && ConfigureParams.Tablet.nTabletType) {
             tablet_receive(val);
         } else {
-            /* send to real world */
+            scc_write_to_host(ch, val); /* send to real world */
         }
     }
     
@@ -353,23 +706,22 @@ static void scc_send_dma(int ch, uint8_t val) {
     if (scc[ch].wreg[W_MISC]&WR14_LOOPBACK) {
         scc_receive(ch, val);
     } else {
-        /* send to real world */
+        scc_write_to_host(ch, val); /* send to real world */
     }
 }
 
 
 /* Read and write data */
-bool    scc_pio         = false;
-uint8_t scc_pio_data    = 0;
-int     scc_pio_channel = 0;
+static bool    scc_pio         = false;
+static uint8_t scc_pio_data    = 0;
+static int     scc_pio_channel = 0;
 
-void SCC_IO_Handler(void) {
-    int i;
-    
+void SCC_TX_Handler(void) {
     if (scc_pio) {
         scc_pio = false;
         scc_send(scc_pio_channel, scc_pio_data);
     } else { /* DMA */
+        int i;
         for (i = 0; i < 2; i++) {
             if (scc[i].wreg[W_MODE]&WR1_REQENABLE) {
                 if (scc[i].wreg[W_MODE]&WR1_REQFUNC) {
@@ -377,9 +729,26 @@ void SCC_IO_Handler(void) {
                         scc_send_dma(i, dma_scc_read_memory());
                     }
                 }
-                CycInt_AddCyclesEvent(50, EVENT_SCC_IO);
+                CycInt_AddCyclesEvent(50, EVENT_SCC_TX);
             }
         }
+    }
+}
+
+void SCC_RX_Handler(void) {
+    if (scc_host_rx) {
+        int i;
+        for (i = 0; i < 2; i++) {
+            if ((scc[i].wreg[W_RECCONT]&WR3_RXENABLE) && !(scc[i].rreg[R_STATUS]&RR0_RXAVAIL)) {
+                if (!(i == 1 && ConfigureParams.Tablet.nTabletType)) {
+                    uint8_t c;
+                    if (scc_read_from_host(i, &c)) {
+                        scc_receive(i, c);
+                    }
+                }
+            }
+        }
+        CycInt_UpdateCycleTimeEvent(SCC_HOST_POLL_TIME, 0, EVENT_SCC_RX);
     }
 }
 
@@ -398,7 +767,7 @@ static void scc_data_write(int ch, uint8_t val) {
     scc_pio = true;
     scc_pio_data = val;
     scc_pio_channel = ch;
-    CycInt_AddCyclesEvent(50, EVENT_SCC_IO);
+    CycInt_AddCyclesEvent(50, EVENT_SCC_TX);
 }
 
 
@@ -448,7 +817,7 @@ static uint8_t scc_read_intvec(int ch) {
 static void scc_write_mode(int ch, uint8_t val) {
     if (val&WR1_REQENABLE) {
         scc_pio = false;
-        CycInt_AddCyclesEvent(50, EVENT_SCC_IO);
+        CycInt_AddCyclesEvent(50, EVENT_SCC_TX);
     }
     /* FIXME: check if this is correct */
     if (!(val&WR1_TXIE)) {

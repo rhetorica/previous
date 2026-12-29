@@ -22,6 +22,7 @@ struct audio_t {
 	int freq;
 	int chan;
 	SDL_AudioStream* stream;
+	bool started;
 	bool enabled;
 };
 
@@ -44,7 +45,7 @@ void Audio_FormatChanged(bool recording) {
 		} else {
 			Audio_Buffer_Size = 4096;
 		}
-		Log_Printf(LOG_WARN, "[Audio] Output buffer size: %d byte", Audio_Buffer_Size);
+		Log_Printf(LOG_INFO, "[Audio] Output buffer size: %d byte", Audio_Buffer_Size);
 	}
 }
 
@@ -80,23 +81,22 @@ void Audio_Output_Queue_Clear(void) {
  * Sound recording functions.
  */
 static int Audio_Data_Get(struct audio_t* audio, int16_t* sample) {
-	if (audio->stream) {
-		if (audio->read >= audio->size) { /* Try to re-fill buffer in case it is empty. */
-			audio->read = 0;
-			audio->size = SDL_GetAudioStreamData(audio->stream, audio->data, sizeof(audio->data));
-			if (audio->size & 1) {
-				Log_Printf(LOG_WARN, "[Audio] Recorded data has invalid size (%d).", audio->size);
-				audio->size--;
-			}
+	if (audio->read >= audio->size && audio->stream) { /* Try to re-fill buffer in case it is empty. */
+		audio->read = 0;
+		audio->size = SDL_GetAudioStreamData(audio->stream, audio->data, sizeof(audio->data));
+		if (audio->size & 1) {
+			Log_Printf(LOG_ERROR, "[Audio] Recorded data has invalid size (%d).", audio->size);
+			audio->size--;
 		}
-		if (audio->read < audio->size) {
-			*sample = (((uint16_t)audio->data[audio->read] << 8) | audio->data[audio->read + 1]);
-			audio->read += 2;
-		} else {
-			return -1;
-		}
-	} else {
+	}
+	if (audio->read < audio->size) {
+		audio->started = true;
+		*sample = (((uint16_t)audio->data[audio->read] << 8) | audio->data[audio->read + 1]);
+		audio->read += 2;
+	} else if (!audio->started) {
 		*sample = 0; /* silence */
+	} else {
+		return -1; /* waiting for data */
 	}
 	return 0;
 }
@@ -120,20 +120,12 @@ int Audio_DSP_Buffer_Get(int16_t* sample) {
 /**
  * Start/Stop playback and recording.
  */
-static void Audio_Init_Data(struct audio_t* audio, int init) {
-	Log_Printf(LOG_WARN, "[Audio] Initialising buffer with %d samples of silence.", init / (2 * audio->chan));
-	/* Initialise buffer with silence to compensate for time gap between
-	 * Audio_Input_Enable() and first availability of recorded data. */
-	audio->read = 0;
-	audio->size = init;
-	memset(audio->data, 0, audio->size);
-}
-
 static void Audio_Enable(struct audio_t* audio, bool bEnable) {
 	if (audio->stream) {
 		if (bEnable && SDL_AudioStreamDevicePaused(audio->stream)) {
 			/* Start */
-			Audio_Init_Data(audio, 32);
+			audio->started = false;
+			audio->size = audio->read = 0;
 			SDL_ResumeAudioStreamDevice(audio->stream);
 		} else if (!bEnable && !SDL_AudioStreamDevicePaused(audio->stream)) {
 			/* Stop */
@@ -158,7 +150,7 @@ static void Audio_Open(struct audio_t* audio, SDL_AudioDeviceID dev, int channel
 		/* Init the SDL's audio subsystem: */
 		if (SDL_WasInit(SDL_INIT_AUDIO) == 0) {
 			if (SDL_InitSubSystem(SDL_INIT_AUDIO) == false) {
-				Log_Printf(LOG_WARN, "[Audio] Could not init audio subsystem: %s", SDL_GetError());
+				Log_Printf(LOG_ERROR, "[Audio] Could not init audio subsystem: %s", SDL_GetError());
 				Statusbar_AddMessage("Error: Can't open SDL audio subsystem.", 5000);
 				return;
 			}
@@ -166,7 +158,7 @@ static void Audio_Open(struct audio_t* audio, SDL_AudioDeviceID dev, int channel
 		/* Open streaming device */
 		audio->stream = SDL_OpenAudioDeviceStream(dev, &request, NULL, NULL);
 		if (audio->stream == NULL) {
-			Log_Printf(LOG_WARN, "[Audio] Could not open audio device: %s", SDL_GetError());
+			Log_Printf(LOG_ERROR, "[Audio] Could not open audio device: %s", SDL_GetError());
 			Statusbar_AddMessage("Error: Can't open audio output device. No sound.", 5000);
 		}
 	}
@@ -227,6 +219,7 @@ static void Audio_Handle_Connect(struct audio_t* audio, SDL_AudioDeviceID dev) {
 static void Audio_Handle_Disconnect(struct audio_t* audio) {
 	if (audio->freq > 0 && SDL_GetAudioStreamDevice(audio->stream) == 0) {
 		SDL_DestroyAudioStream(audio->stream);
+		audio->started = false;
 		audio->stream = NULL;
 	}
 }

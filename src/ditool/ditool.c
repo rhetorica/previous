@@ -11,6 +11,7 @@
 #include <string.h>
 #include <inttypes.h>
 #include <ctype.h>
+#include <errno.h>
 #include <fcntl.h>
 #define __USE_XOPEN_EXTENDED 1 /* required for Linux */
 #include <ftw.h>
@@ -233,7 +234,7 @@ static int get_valid_partnum(const char* num) {
 }
 
 static void print_version(void) {
-    printf("ditool (Previous) 2.0\n");
+    printf("ditool (Previous) 2.1\n");
 }
 
 static void print_help(bool intro) {
@@ -723,20 +724,26 @@ static void clean_dir(const char* path) {
 }
 
 static bool is_case_insensitive(const char* path) {
-    char* p;
     char filename[FILENAME_MAX];
-    const char* testFile = ".nfsd__CASE__TEST__";
+    const char* testfile = ".nfsd__CASE__TEST__";
+    bool result = true;
     FILE* fs;
     vfscpy(filename, path, sizeof(filename));
-    vfscat(filename, "/", sizeof(filename));
-    vfscat(filename, testFile, sizeof(filename));
-    fs = fopen(filename, "wb");
-    fclose(fs);
-    p = filename + strlen(path) + 1;
-    while (*p++) {
-        *p = tolower(*p);
+    if (vfs_join(filename, testfile, sizeof(filename)) < sizeof(filename)) {
+        fs = fopen(filename, "wb");
+        if (fs) {
+            char lower[FILENAME_MAX];
+            char* p;
+            vfscpy(lower, filename, sizeof(lower));
+            for (p = strrchr(lower, '/'); p && *p; p++) {
+                *p = tolower((unsigned char)*p);
+            }
+            fclose(fs);
+            result = (access(lower, F_OK) == 0);
+            remove(filename);
+        }
     }
-    return (access(filename, F_OK) == 0);
+    return result;
 }
 
 
@@ -778,12 +785,6 @@ int main(int argc, const char* argv[]) {
             int part = get_valid_partnum(partNum);
             
             if (outPath) {
-                if (is_case_insensitive(outPath)) {
-                    printf("WARNING: '%s' is on a case insensitive file system.\n", outPath);
-                    printf("         NeXTstep requires a case sensitive file system to run properly.\n");
-                    printf("         Use i.e. macOS Disk Utility to create a disk image with a\n");
-                    printf("         case sensitive file system for your NFS directory.\n");
-                }
                 if (clean) clean_dir(outPath);
 #ifdef _WIN32
                 mkdir(outPath);
@@ -791,8 +792,14 @@ int main(int argc, const char* argv[]) {
                 mkdir(outPath, DEFAULT_PERM);
 #endif
                 if (access(outPath, F_OK | R_OK | W_OK) < 0) {
-                    printf("Can't access '%s'\n", outPath);
+                    printf("Can't access '%s' (%s)\n", outPath, strerror(errno));
                     return 1;
+                }
+                if (is_case_insensitive(outPath)) {
+                    printf("WARNING: '%s' is on a case insensitive file system.\n", outPath);
+                    printf("         NeXTstep requires a case sensitive file system to run properly.\n");
+                    printf("         Use i.e. macOS Disk Utility to create a disk image with a\n");
+                    printf("         case sensitive file system for your NFS directory.\n");
                 }
             }
             

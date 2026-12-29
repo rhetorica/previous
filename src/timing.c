@@ -206,26 +206,26 @@ const char* Timing_Report(uint64_t realTime, uint64_t hostTime) {
 static void Timing_ReportLimits(void) {
 	uint64_t cycleCounterLimit, perfCounterLimit, perfCounter;
 	
-	Log_Printf(LOG_WARN, "[Timing] Timing system reset:");
+	Log_Printf(LOG_INFO, "[Timing] Timing system reset:");
 	
 	cycleCounterLimit  = UINT64_MAX - nCyclesMainCounter;
 	cycleCounterLimit /= cycleDivisor;
 	cycleCounterLimit /= DAY_TO_US;
 	
-	Log_Printf(LOG_WARN, "[Timing] Cycle counter value: %"PRIu64, nCyclesMainCounter);
-	Log_Printf(LOG_WARN, "[Timing] Cycle counter frequency: %"PRIu64" MHz", cycleDivisor);
-	Log_Printf(LOG_WARN, "[Timing] Cycle counter will overflow in %"PRIu64" days", cycleCounterLimit);
+	Log_Printf(LOG_INFO, "[Timing] Cycle counter value: %"PRIu64, nCyclesMainCounter);
+	Log_Printf(LOG_INFO, "[Timing] Cycle counter frequency: %"PRIu64" MHz", cycleDivisor);
+	Log_Printf(LOG_INFO, "[Timing] Cycle counter will overflow in %"PRIu64" days", cycleCounterLimit);
 	
 	perfCounter        = host_get_counter();
 	perfCounterLimit   = UINT64_MAX - perfCounter;
-	Log_Printf(LOG_WARN, "[Timing] Realtime counter value: %"PRIu64, perfCounter);
+	Log_Printf(LOG_INFO, "[Timing] Realtime counter value: %"PRIu64, perfCounter);
 	if (perfCounterFreqInt) {
 		perfCounterLimit /= perfDivisor;
 		if (perfCounterLimit > INT64_MAX)
 			perfCounterLimit = INT64_MAX;
 		perfCounterLimit /= DAY_TO_US;
-		Log_Printf(LOG_WARN, "[Timing] Realtime counter frequency: %"PRIu64" MHz", perfDivisor);
-		Log_Printf(LOG_WARN, "[Timing] Realtime counter will overflow in %"PRIu64" days", perfCounterLimit);
+		Log_Printf(LOG_INFO, "[Timing] Realtime counter frequency: %"PRIu64" MHz", perfDivisor);
+		Log_Printf(LOG_INFO, "[Timing] Realtime counter will overflow in %"PRIu64" days", perfCounterLimit);
 	} else {
 		if (perfCounterLimit > (1ULL<<DBL_MANT_DIG)-1)
 			perfCounterLimit = (1ULL<<DBL_MANT_DIG)-1;
@@ -234,8 +234,8 @@ static void Timing_ReportLimits(void) {
 		else
 			Log_Printf(LOG_WARN, "[Timing] Warning: Realtime counter cannot resolve microseconds.");
 		perfCounterLimit /= DAY_TO_US;
-		Log_Printf(LOG_WARN, "[Timing] Realtime counter frequency: %f MHz", 1.0/perfMultiplicator);
-		Log_Printf(LOG_WARN, "[Timing] Realtime timer will start losing precision in %"PRIu64" days", perfCounterLimit);
+		Log_Printf(LOG_INFO, "[Timing] Realtime counter frequency: %f MHz", 1.0/perfMultiplicator);
+		Log_Printf(LOG_INFO, "[Timing] Realtime timer will start losing precision in %"PRIu64" days", perfCounterLimit);
 	}
 }
 
@@ -248,7 +248,7 @@ static void Timing_CheckUnixTime(void) {
 	t = gmtime(&unixTimeStart);
 	if (t) {
 		if (strftime(s, sizeof(s), f, t) > 0) {
-			Log_Printf(LOG_WARN, "[Timing] Unix time: %s GMT", s);
+			Log_Printf(LOG_INFO, "[Timing] Unix time: %s GMT", s);
 		}
 		if (t->tm_year < NEXT_MIN_YEAR || t->tm_year >= NEXT_LIMIT_YEAR) {
 			t->tm_year = NEXT_START_YEAR;
@@ -265,7 +265,7 @@ static void Timing_CheckUnixTime(void) {
 		Log_Printf(LOG_WARN, "[Timing] Unix time value is beyond valid range (%u through %u)", NEXT_MIN_SEC, NEXT_LIMIT_SEC);
 		Log_Printf(LOG_WARN, "[Timing] Setting Unix time to Thu Jul  2 12:00:00 1987 GMT");
 	}
-	Log_Printf(LOG_WARN, "[Timing] Unix time will overflow in %f days", difftime(NEXT_MAX_SEC, unixTimeStart)/(24*60*60));
+	Log_Printf(LOG_INFO, "[Timing] Unix time will overflow in %f days", difftime(NEXT_MAX_SEC, unixTimeStart)/(24*60*60));
 }
 
 void Timing_Reset(void) {

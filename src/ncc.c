@@ -64,7 +64,7 @@ static struct {
 uae_u32 ncc_lget(uaecptr addr) {
 	uae_u32 val = ncc.ccr&NCC_CCR_READABLE;
 	
-	Log_Printf(LOG_WARN, "[NCC] CCR read %08X at $%08X", val, addr);
+	Log_Printf(LOG_INFO, "[NCC] CCR read %08X at $%08X", val, addr);
 
 	if (addr & 3) {
 		Log_Printf(LOG_WARN, "[NCC] Unaligned access.");
@@ -76,7 +76,7 @@ uae_u32 ncc_lget(uaecptr addr) {
 }
 
 void ncc_lput(uaecptr addr, uae_u32 val) {
-	Log_Printf(LOG_WARN, "[NCC] CCR write %08X at $%08X", val, addr);
+	Log_Printf(LOG_INFO, "[NCC] CCR write %08X at $%08X", val, addr);
 
 	if (addr & 3) {
 		Log_Printf(LOG_WARN, "[NCC] Unaligned access.");
@@ -87,8 +87,8 @@ void ncc_lput(uaecptr addr, uae_u32 val) {
 	
 	if (ncc.ccr ^ val) {
 		ncc.ccr = val;
-		Log_Printf(LOG_WARN,      "[NCC] Cache %sabled", (ncc.ccr&NCC_CCR_ENABLE)?"en":"dis");
-		Log_Printf(LOG_WARN,      "[NCC] Cache size: %dkB", 64<<((ncc.ccr&NCC_CCR_SIZE)>>3));
+		Log_Printf(LOG_INFO,      "[NCC] Cache %sabled", (ncc.ccr&NCC_CCR_ENABLE)?"en":"dis");
+		Log_Printf(LOG_INFO,      "[NCC] Cache size: %dkB", 64<<((ncc.ccr&NCC_CCR_SIZE)>>3));
 		Log_Printf(LOG_NCC_LEVEL, "[NCC] %synchronous mode", (ncc.ccr&NCC_CCR_SYNC)?"S":"As");
 		Log_Printf(LOG_NCC_LEVEL, "[NCC] Tag speed: %d,1,1,1", (ncc.ccr&NCC_CCR_SPEED)?2:3);
 		Log_Printf(LOG_NCC_LEVEL, "[NCC] Compare using %s", (ncc.ccr&NCC_CCR_COMPARE)?"match signal":"internal comparator");

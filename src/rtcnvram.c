@@ -68,7 +68,7 @@ typedef struct {
     uint8_t hour;     /* 01 - 12 or 00 - 24; bit 5: 1 = pm, 0 = am in 24 hr mode */
 } RTC_ALARM;
 
-struct {
+static struct {
     uint8_t ram[32];    /* 0x00 - 0x1F (r), 0x80 - 0x9F (w) */
     RTC_TIME time;      /* 0x20 - 0x26 (r), 0xA0 - 0xA6 (w) */
     RTC_ALARM alarm;    /* 0xA8 - 0xAA (w) */
@@ -324,10 +324,10 @@ static void oldrtc_put_clock(uint8_t addr, uint8_t val) {
             rtc.clkctrl = val;
             if (changed&RTC_START) {
                 if (rtc.clkctrl&RTC_START) {
-                    Log_Printf(LOG_WARN, "[RTC] Start clock");
+                    Log_Printf(LOG_INFO, "[RTC] Start clock");
                     oldrtc_set_time();
                 } else {
-                    Log_Printf(LOG_WARN, "[RTC] Stop clock");
+                    Log_Printf(LOG_INFO, "[RTC] Stop clock");
                 }
             }
             if (changed&RTC_LINE) {
@@ -338,8 +338,8 @@ static void oldrtc_put_clock(uint8_t addr, uint8_t val) {
             changed ^= rtc.intctrl;
             rtc.intctrl = val;
             if (rtc.intctrl&RTC_POWERDOWN) {
-                Log_Printf(LOG_WARN, "[RTC] Power down!");
-                Main_RequestQuit(false);
+                Log_Printf(LOG_INFO, "[RTC] Power down!");
+                Main_RequestQuit(false, QUIT_OK);
                 return;
             }
             if (changed&RTC_WATCHDOG) {
@@ -356,7 +356,7 @@ static void oldrtc_put_clock(uint8_t addr, uint8_t val) {
         default: break;
     }
     if ((addr&RTC_ADDR_MASK) <= 0x26) {
-        Log_Printf(LOG_WARN,"[RTC] setting %s to %02x",rtc_treg_name[addr&7],val);
+        Log_Printf(LOG_INFO,"[RTC] setting %s to %02x",rtc_treg_name[addr&7],val);
     }
 }
 
@@ -506,8 +506,8 @@ static void oldrtc_interface_start(void) {
 #define NRTC_CLRPDOWN   0x01
 
 
-struct {
-    /* --> see old chip  * 0x00 - 0x1F (r), 0x80 - 0x9F (w) */
+static struct {
+    /* --> see old chip    * 0x00 - 0x1F (r), 0x80 - 0x9F (w) */
     uint32_t timecntr;    /* 0x20 - 0x23 (r), 0xA0 - 0xA3 (w) */
     uint32_t alarmcntr;   /* 0x24 - 0x27 (r), 0xA4 - 0xA7 (w) */
     uint8_t status;       /* 0x30 (r) */
@@ -628,16 +628,16 @@ static void newrtc_put_clock(uint8_t addr, uint8_t val) {
             changed ^= newrtc.control;
             newrtc.control = val;
             if (newrtc.control&NRTC_POWERDOWN) {
-                Log_Printf(LOG_WARN, "[RTC] Power down!");
-                Main_RequestQuit(false);
+                Log_Printf(LOG_INFO, "[RTC] Power down!");
+                Main_RequestQuit(false, QUIT_OK);
                 return;
             }
             if (changed&NRTC_START) {
                 if (newrtc.control&RTC_START) {
-                    Log_Printf(LOG_WARN, "[RTC] Start clock");
+                    Log_Printf(LOG_INFO, "[RTC] Start clock");
                     Timing_SetUnixTime(newrtc.timecntr);
                 } else {
-                    Log_Printf(LOG_WARN, "[RTC] Stop clock");
+                    Log_Printf(LOG_INFO, "[RTC] Stop clock");
                 }
             }
             if (changed&NRTC_AR) {
@@ -825,7 +825,7 @@ static void rtc_check_time(void) {
 
 /* ---------------------- RTC reset ---------------------- */
 void RTC_Reset(void) {
-    Log_Printf(LOG_WARN, "[RTC] Reset");
+    Log_Printf(LOG_INFO, "[RTC] Reset");
     rtc.clkctrl = newrtc.control = RTC_START;
     rtc_check_time();
     nvram_init();
@@ -949,11 +949,19 @@ uint8_t nvram_default[32]={
 };
 
 void nvram_init(void) {
+    int i;
+    uint8_t parity, simm[4];
+    uint16_t simmconfig;
+    uint32_t config;
+    
     /* Reset RTC RAM */
     memset(rtc.ram, 0, 32);
     
     /* Build configuration bytes */
-    uint32_t config = 0x94000000; /* reset = 9, allow eject = 1 */
+    config = 0x94000000; /* reset = 9, allow eject = 1 */
+    if (ConfigureParams.Boot.bSerialConsole) {
+        config |= 0x08000000; /* alt cons */
+    }
     config |= 0x3D<<14; /* brightness */
     
     rtc.ram[0] = config>>24;
@@ -986,17 +994,19 @@ void nvram_init(void) {
             
         default: break;
     }
+    if (ConfigureParams.Boot.nBootDevice != BOOT_ROM && ConfigureParams.Boot.bSerialConsole) {
+        rtc.ram[20] = '-';
+        rtc.ram[21] = 's'; /* single user mode */
+    }
     
     /* Copy ethernet address from ROM to RTC RAM */
-    int i;
     for (i = 0; i<6; i++) {
         rtc.ram[i+4]=NEXTRom[i+8];
     }
     
     /* Build SIMM bytes */
-    uint16_t SIMMconfig = 0x0000;
-    uint8_t simm[4];
-    uint8_t parity = 0xF0;
+    simmconfig = 0x0000;
+    parity = 0xF0;
     if (ConfigureParams.System.bTurbo) {
         parity = 0x00;
         for (i = 0; i<4; i++) {
@@ -1031,15 +1041,15 @@ void nvram_init(void) {
         }
     }
     
-    SIMMconfig = ((parity&0xF0)<<8) | (simm[3]<<9) | (simm[2]<<6) | (simm[1]<<3) | simm[0];
-    rtc.ram[10] = (SIMMconfig>>8)&0xFF;
-    rtc.ram[11] = SIMMconfig&0xFF;
+    simmconfig = ((parity&0xF0)<<8) | (simm[3]<<9) | (simm[2]<<6) | (simm[1]<<3) | simm[0];
+    rtc.ram[10] = (simmconfig>>8)&0xFF;
+    rtc.ram[11] = simmconfig&0xFF;
     
     /* Build POT byte[0] */
     rtc.ram[14] = 0x00;
     if (ConfigureParams.Boot.bEnableDRAMTest)
         rtc.ram[14] |= TEST_DRAM_POT;
-    if (ConfigureParams.Boot.bEnablePot)
+    if (ConfigureParams.Boot.bEnablePot && !ConfigureParams.Boot.bSerialConsole)
         rtc.ram[14] |= POT_ON;
     if (ConfigureParams.Boot.bEnableSoundTest)
         rtc.ram[14] |= TEST_MONITOR_POT;
@@ -1089,9 +1099,9 @@ void nvram_checksum(int force) {
     if (force) {
         rtc.ram[30]=(sum&0xFF00)>>8;
         rtc.ram[31]=(sum&0xFF);
-        Log_Printf(LOG_WARN,"Forcing RTC checksum to %x %x",rtc.ram[30],rtc.ram[31]);
+        Log_Printf(LOG_INFO,"Forcing RTC checksum to %x %x",rtc.ram[30],rtc.ram[31]);
     } else {
-        Log_Printf(LOG_WARN,"Check RTC checksum to %x %x %x %x",
+        Log_Printf(LOG_INFO,"Check RTC checksum to %x %x %x %x",
                    rtc.ram[30],(sum&0xFF00)>>8,
                    rtc.ram[31],(sum&0xFF));
     }

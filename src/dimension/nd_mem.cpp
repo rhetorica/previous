@@ -459,7 +459,7 @@ void NextDimension::init_mem_banks(void) {
 }
 
 void NextDimension::mem_init(void) {
-    Log_Printf(LOG_WARN, "[ND] Slot %i: Memory init: Memory size: %iMB\n", slot,
+    Log_Printf(LOG_INFO, "[ND] Slot %i: Memory init: Memory size: %iMB\n", slot,
                Configuration_CheckDimensionMemory(ConfigureParams.Dimension.board[ND_NUM(slot)].nMemoryBankSize));
 
     /* Initialize banks with error memory */
@@ -481,41 +481,41 @@ void NextDimension::mem_init(void) {
             bankmask[bank] = ND_RAM_BANKMASK|((ConfigureParams.Dimension.board[ND_NUM(slot)].nMemoryBankSize[bank]<<20)-1);
             ram_bank[bank] = new ND_RAM(this, bank);
             map_banks(ram_bank[bank], (ND_RAM_START+(bank*ND_RAM_BANKSIZE))>>16, ND_RAM_BANKSIZE >> 16);
-            Log_Printf(LOG_WARN, "[ND] Slot %i: Mapping main memory bank%d at $%08x: %iMB\n", slot, bank,
+            Log_Printf(LOG_INFO, "[ND] Slot %i: Mapping main memory bank%d at $%08x: %iMB\n", slot, bank,
                        (ND_RAM_START+(bank*ND_RAM_BANKSIZE)), ConfigureParams.Dimension.board[ND_NUM(slot)].nMemoryBankSize[bank]);
         } else {
             bankmask[bank] = 0;
             ram_bank[bank] = new ND_Empty(this);
             map_banks(ram_bank[bank], (ND_RAM_START+(bank*ND_RAM_BANKSIZE))>>16, ND_RAM_BANKSIZE >> 16);
-            Log_Printf(LOG_WARN, "[ND] Slot %i: Mapping main memory bank%d at $%08x: empty\n", slot, bank,
+            Log_Printf(LOG_INFO, "[ND] Slot %i: Mapping main memory bank%d at $%08x: empty\n", slot, bank,
                        (ND_RAM_START+(bank*ND_RAM_BANKSIZE)));
         }
     }
 
-    Log_Printf(LOG_WARN, "[ND] Slot %i: Mapping video memory at $%08x: %iMB\n", slot,
+    Log_Printf(LOG_INFO, "[ND] Slot %i: Mapping video memory at $%08x: %iMB\n", slot,
                ND_VRAM_START, ND_VRAM_SIZE>>20);
     vram_bank = new ND_VRAM(this);
     map_banks(vram_bank, ND_VRAM_START>>16, (4*ND_VRAM_SIZE)>>16);
 
-    Log_Printf(LOG_WARN, "[ND] Slot %i: Mapping ROM at $%08x: %ikB\n", slot,
+    Log_Printf(LOG_INFO, "[ND] Slot %i: Mapping ROM at $%08x: %ikB\n", slot,
                ND_EEPROM_START, ND_EEPROM_SIZE>>10);
     rom_bank = new ND_ROM(this);
     map_banks(rom_bank, ND_EEPROM_START>>16, (ND_EEPROM_SIZE*8)>>16);
 
-    Log_Printf(LOG_WARN, "[ND] Slot %i: Mapping dither memory and data path at $%08x: %ibyte\n", slot,
+    Log_Printf(LOG_INFO, "[ND] Slot %i: Mapping dither memory and data path at $%08x: %ibyte\n", slot,
                ND_DMEM_START, ND_DMEM_SIZE);
     dmem_bank = new ND_DMEM(this);
     map_banks(dmem_bank, ND_DMEM_START>>16, 1);
 
-    Log_Printf(LOG_WARN, "[ND] Slot %i: Mapping IO memory at $%08x\n", slot, ND_IO_START);
+    Log_Printf(LOG_INFO, "[ND] Slot %i: Mapping IO memory at $%08x\n", slot, ND_IO_START);
     io_bank = new ND_IO(this);
     map_banks(io_bank, ND_IO_START>>16, 1);
 
-    Log_Printf(LOG_WARN, "[ND] Slot %i: Mapping RAMDAC registers at $%08x\n", slot, ND_RAMDAC_START);
+    Log_Printf(LOG_INFO, "[ND] Slot %i: Mapping RAMDAC registers at $%08x\n", slot, ND_RAMDAC_START);
     ramdac_bank = new ND_RAMDAC(this);
     map_banks(ramdac_bank, ND_RAMDAC_START>>16, 1);
 #if ND_STEP
-    Log_Printf(LOG_WARN, "[ND] Slot %i: Mapping board CSR at $%08x\n", slot, ND_CSR_START);
+    Log_Printf(LOG_INFO, "[ND] Slot %i: Mapping board CSR at $%08x\n", slot, ND_CSR_START);
     csr_bank = new ND_CSR(this);
     map_banks(csr_bank, ND_CSR_START>>16, 1);
 #endif

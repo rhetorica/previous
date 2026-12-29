@@ -19,8 +19,8 @@ const char DlgMain_fileid[] = "Previous dlgMain.c";
 
 #define MAINDLG_ABOUT    1
 #define MAINDLG_SYSTEM   2
-#define MAINDLG_ROM      3
-#define MAINDLG_GRAPH    4
+#define MAINDLG_DISPLAY  3
+#define MAINDLG_SERIAL   4
 #define MAINDLG_NET      5
 #define MAINDLG_BOOT     6
 #define MAINDLG_SCSI     7
@@ -45,8 +45,8 @@ static SGOBJ maindlg[] =
 	{ SGBOX, 0, 0, 0,0, 50,19, NULL },
 	{ SGTEXT, SG_EXIT, 0, 15,1, 20,1, "Previous - Main menu" },
 	{ SGBUTTON, 0, 0, 2,4, 13,1, "System" },
-	{ SGBUTTON, 0, 0, 2,6, 13,1, "ROM" },
-	{ SGBUTTON, 0, 0, 2,8, 13,1, "Display" },
+	{ SGBUTTON, 0, 0, 2,6, 13,1, "Display" },
+	{ SGBUTTON, 0, 0, 2,8, 13,1, "Serial" },
 	{ SGBUTTON, 0, 0, 2,10, 13,1, "Network" },
 	{ SGBUTTON, 0, 0, 17,4, 16,1, "Boot options" },
 	{ SGBUTTON, 0, 0, 17,6, 16,1, "SCSI disks" },
@@ -70,7 +70,7 @@ static SGOBJ maindlg[] =
 /**
  * This functions sets up the actual font and then displays the main dialog.
  */
-int Dialog_MainDlg(bool *bReset, bool *bLoadedSnapshot)
+int DlgMain_Main(bool *bReset, bool *bLoadedSnapshot)
 {
 	int retbut;
 	bool bOldMouseVisibility;
@@ -100,46 +100,46 @@ int Dialog_MainDlg(bool *bReset, bool *bLoadedSnapshot)
 		switch (retbut)
 		{
 		 case MAINDLG_ABOUT:
-			Dialog_AboutDlg();
+			SDLGui_AboutDlg();
 			break;
-		 case MAINDLG_GRAPH:
-			Dialog_GraphicsDlg();
+		 case MAINDLG_SERIAL:
+			SDLGui_SerialDlg();
 			break;
 		 case MAINDLG_NET:
-			DlgEthernet_Main();
+			SDLGui_EthernetDlg();
 			break;
 		 case MAINDLG_SCSI:
-			DlgSCSI_Main();
+			SDLGui_ScsiDlg();
 			break;
-		 case MAINDLG_ROM:
-			DlgRom_Main();
+		 case MAINDLG_DISPLAY:
+			SDLGui_GraphicsDlg();
 			break;
 		 case MAINDLG_MO:
-			DlgOptical_Main();
+			SDLGui_OpticalDlg();
 			break;
 		 case MAINDLG_FLOPPY:
-			DlgFloppy_Main();
+			SDLGui_FloppyDlg();
 			break;
 		 case MAINDLG_SYSTEM:
-			Dialog_SystemDlg();
+			SDLGui_SystemDlg();
 			break;
 		 case MAINDLG_PRINTER:
-			DlgPrinter_Main();
+			SDLGui_PrinterDlg();
 			break;
 		 case MAINDLG_BOOT:
-			DlgBoot_Main();
+			SDLGui_BootDlg();
 			break;
 		 case MAINDLG_KEYBD:
-			Dialog_KeyboardDlg();
+			SDLGui_KeyboardDlg();
 			break;
 		 case MAINDLG_MOUSE:
-			Dialog_MouseDlg();
+			SDLGui_MouseDlg();
 			break;
 		 case MAINDLG_SOUND:
-			DlgSound_Main();
+			SDLGui_SoundDlg();
 			break;
 		 case MAINDLG_LOADCFG:
-			psNewCfg = SDLGui_FileSelect("Load configuration:", sConfigFileName, NULL, NULL, false);
+			psNewCfg = SDLGui_FileSelect("Load configuration:", sConfigFileName, NULL, false);
 			if (psNewCfg)
 			{
 				strcpy(sConfigFileName, psNewCfg);
@@ -148,7 +148,7 @@ int Dialog_MainDlg(bool *bReset, bool *bLoadedSnapshot)
 			}
 			break;
 		 case MAINDLG_SAVECFG:
-			psNewCfg = SDLGui_FileSelect("Save configuration:", sConfigFileName, NULL, NULL, true);
+			psNewCfg = SDLGui_FileSelect("Save configuration:", sConfigFileName, NULL, true);
 			if (psNewCfg)
 			{
 				strcpy(sConfigFileName, psNewCfg);

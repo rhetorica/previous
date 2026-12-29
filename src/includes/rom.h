@@ -9,5 +9,6 @@
 #define PREV_ROM_H
 
 extern int rom_load(uint8_t* buf, int len);
+extern const char* rom_identify(void);
 
 #endif  /* PREV_ROM_H */

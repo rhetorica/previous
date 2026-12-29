@@ -372,14 +372,14 @@ void SCR2_Write0(void)
             Log_Printf(LOG_DSP_LEVEL,"[SCR2] DSP Start (mode %i)",(~(scr2_0>>3))&3);
             DSP_Start((~(scr2_0>>3))&3);
             if (!scr_have_dsp_memreset) {
-                Log_Printf(LOG_WARN,"[SCR2] Enable DSP memory");
+                Log_Printf(LOG_INFO,"[SCR2] Enable DSP memory");
                 DSP_EnableMemory();
             }
         } else {
             Log_Printf(LOG_DSP_LEVEL,"[SCR2] DSP Reset");
             DSP_Reset();
             if (!scr_have_dsp_memreset) {
-                Log_Printf(LOG_WARN,"[SCR2] Disable DSP memory");
+                Log_Printf(LOG_INFO,"[SCR2] Disable DSP memory");
                 DSP_DisableMemory();
             }
         }
@@ -409,7 +409,7 @@ void SCR2_Write1(void)
     
     if (ConfigureParams.System.bTurbo) {
         if (changed_bits&SCR2_DSP_TXD_EN) {
-            Log_Printf(LOG_WARN,"[SCR2] %s DSP TXD interrupt",(scr2_1&SCR2_DSP_TXD_EN)?"enable":"disable");
+            Log_Printf(LOG_INFO,"[SCR2] %s DSP TXD interrupt",(scr2_1&SCR2_DSP_TXD_EN)?"enable":"disable");
             scr_check_dsp_interrupt();
         }
     }
@@ -429,7 +429,7 @@ void SCR2_Write2(void)
     changed_bits^=scr2_2;
     
     if (changed_bits&SCR2_TIMERIPL7) {
-        Log_Printf(LOG_WARN,"[SCR2] TIMER IPL7 change at $%08x val=%x PC=$%08x\n",
+        Log_Printf(LOG_INFO,"[SCR2] TIMER IPL7 change at $%08x val=%x PC=$%08x\n",
                    IoAccessCurrentAddress,scr2_2&SCR2_TIMERIPL7,m68k_getpc());
     }
 
@@ -469,7 +469,7 @@ void SCR2_Write3(void)
         if (!ConfigureParams.System.bTurbo) {
             scr_local_only^=SCR2_ROM;
         }
-        Log_Printf(LOG_WARN,"[SCR2] %s local only",scr_local_only?"Enable":"Disable");
+        Log_Printf(LOG_INFO,"[SCR2] %s local only",scr_local_only?"Enable":"Disable");
     }
     if (changed_bits&SCR2_LED) {
         Log_Printf(LOG_DEBUG,"[SCR2] %s LED",(scr2_3&SCR2_LED)?"Enable":"Disable");
@@ -488,14 +488,14 @@ void SCR2_Write3(void)
     }
     if (changed_bits&SCR2_DSP_MEM_EN) {
         if (ConfigureParams.System.bTurbo) {
-            Log_Printf(LOG_WARN,"[SCR2] %s DSP memory",(scr2_3&SCR2_DSP_MEM_EN)?"enable":"disable");
+            Log_Printf(LOG_INFO,"[SCR2] %s DSP memory",(scr2_3&SCR2_DSP_MEM_EN)?"enable":"disable");
             if (scr2_3&SCR2_DSP_MEM_EN) {
                 DSP_EnableMemory();
             } else {
                 DSP_DisableMemory();
             }
        } else if (scr_have_dsp_memreset) {
-            Log_Printf(LOG_WARN,"[SCR2] %s DSP memory",(scr2_3&SCR2_DSP_MEM_EN)?"disable":"enable");
+            Log_Printf(LOG_INFO,"[SCR2] %s DSP memory",(scr2_3&SCR2_DSP_MEM_EN)?"disable":"enable");
             if (scr2_3&SCR2_DSP_MEM_EN) {
                 DSP_DisableMemory();
             } else {
@@ -740,6 +740,6 @@ void Brightness_Write(void) {
     
     Log_Printf(LOG_DEBUG,"[Brightness] Write at $%08x val=$%02x PC=$%08x\n", IoAccessCurrentAddress, IoMem_ReadByte(IoAccessCurrentAddress), m68k_getpc());
     if (bright_reg&BRIGHTNESS_UNBLANK) {
-        Log_Printf(LOG_WARN,"[Brightness] Setting brightness to %02x\n", bright_reg&BRIGHTNESS_MASK);
+        Log_Printf(LOG_INFO,"[Brightness] Setting brightness to %02x\n", bright_reg&BRIGHTNESS_MASK);
     }
 }
