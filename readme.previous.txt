@@ -1,6 +1,6 @@
 
 
-                                  Previous 4.5
+                                  Previous 4.6
 
 
 
@@ -495,7 +495,7 @@ Previous v4.5:
   > Fixes bug in 68030 MMU that could cause rare guest system crashes.
   > Fixes bug that made it possible to select invalid SCSI targets.
 
-Previous v4.6 (unreleased):
+Previous v4.6:
   > Adds support for connecting the serial ports to host inputs and outputs.
   > Adds support for running in alternate console mode.
   > Adds support for setting options through a command line interface.
