@@ -386,8 +386,8 @@ static void dma_interrupt(int channel) {
 static void dma_bus_error(int channel) {
     hardware_bus_error = 0;
 
-    dma[CHANNEL_SCSI].csr &= ~DMA_ENABLE;
-    dma[CHANNEL_SCSI].csr |= (DMA_COMPLETE|DMA_BUSEXC);
+    dma[channel].csr &= ~DMA_ENABLE;
+    dma[channel].csr |= (DMA_COMPLETE|DMA_BUSEXC);
 
     set_interrupt(get_interrupt_type(channel), SET_INT);
 }
@@ -403,10 +403,10 @@ void dma_esp_write_memory(void) {
         Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel SCSI: Error! DMA not enabled!");
         return;
     }
-    if ((dma[CHANNEL_SCSI].limit%DMA_BURST_SIZE) || (dma[CHANNEL_SCSI].next%4)) {
+    if ((dma[CHANNEL_SCSI].limit & 15) || (dma[CHANNEL_SCSI].next & 3)) {
         Log_Printf(LOG_ERROR, "[DMA] Channel SCSI: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_SCSI].next, dma[CHANNEL_SCSI].limit);
-        abort();
+        return;
     }
     
     if (espdma_buf_size>0) {
@@ -470,10 +470,10 @@ void dma_esp_flush_buffer(void) {
         Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel SCSI: Not flushing buffer. Bad direction!");
         return;
     }
-    if ((dma[CHANNEL_SCSI].limit%DMA_BURST_SIZE) || (dma[CHANNEL_SCSI].next%4)) {
+    if ((dma[CHANNEL_SCSI].limit & 15) || (dma[CHANNEL_SCSI].next & 3)) {
         Log_Printf(LOG_ERROR, "[DMA] Channel SCSI: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_SCSI].next, dma[CHANNEL_SCSI].limit);
-        abort();
+        return;
     }
     
     if (dma[CHANNEL_SCSI].next<dma[CHANNEL_SCSI].limit) {
@@ -511,10 +511,10 @@ void dma_esp_read_memory(void) {
         Log_Printf(LOG_WARN, "[DMA] Channel SCSI: Error! DMA not enabled!");
         return;
     }
-    if ((dma[CHANNEL_SCSI].limit%DMA_BURST_SIZE) || (dma[CHANNEL_SCSI].next%4)) {
+    if ((dma[CHANNEL_SCSI].limit & 15) || (dma[CHANNEL_SCSI].next & 3)) {
         Log_Printf(LOG_ERROR, "[DMA] Channel SCSI: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_SCSI].next, dma[CHANNEL_SCSI].limit);
-        abort();
+        return;
     }
     
     if (espdma_buf_size>0) {
@@ -586,10 +586,10 @@ void dma_mo_write_memory(void) {
         Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel MO: Error! DMA not enabled!");
         return;
     }
-    if ((dma[CHANNEL_DISK].limit%DMA_BURST_SIZE) || (dma[CHANNEL_DISK].next%4)) {
+    if ((dma[CHANNEL_DISK].limit & 15) || (dma[CHANNEL_DISK].next & 3)) {
         Log_Printf(LOG_ERROR, "[DMA] Channel MO: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_DISK].next, dma[CHANNEL_DISK].limit);
-        abort();
+        return;
     }
     
     if (modma_buf_size>0) {
@@ -642,10 +642,10 @@ void dma_mo_read_memory(void) {
         Log_Printf(LOG_WARN, "[DMA] Channel MO: Error! DMA not enabled!");
         return;
     }
-    if ((dma[CHANNEL_DISK].limit%DMA_BURST_SIZE) || (dma[CHANNEL_DISK].next%4)) {
+    if ((dma[CHANNEL_DISK].limit & 15) || (dma[CHANNEL_DISK].next & 3)) {
         Log_Printf(LOG_ERROR, "[DMA] Channel MO: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                    dma[CHANNEL_DISK].next, dma[CHANNEL_DISK].limit);
-        abort();
+        return;
     }
     
     if (modma_buf_size>0) {
@@ -705,11 +705,10 @@ void dma_sndout_read_memory(void) {
         Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel Sound Out: Read from memory at $%08x, %i bytes",
                    dma[CHANNEL_SOUNDOUT].next,dma[CHANNEL_SOUNDOUT].limit-dma[CHANNEL_SOUNDOUT].next);
         
-        if ((dma[CHANNEL_SOUNDOUT].limit&3) || (dma[CHANNEL_SOUNDOUT].next&3)) {
+        if ((dma[CHANNEL_SOUNDOUT].limit | dma[CHANNEL_SOUNDOUT].next) & 3) {
             Log_Printf(LOG_ERROR, "[DMA] Channel Sound Out: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                        dma[CHANNEL_SOUNDOUT].next, dma[CHANNEL_SOUNDOUT].limit);
-            dma[CHANNEL_SOUNDOUT].next &= ~3;
-            dma[CHANNEL_SOUNDOUT].limit &= ~3;
+            return;
         }
         
         while (dma[CHANNEL_SOUNDOUT].next<dma[CHANNEL_SOUNDOUT].limit && snd_buffer_len<SND_BUFFER_LIMIT) {
@@ -737,10 +736,10 @@ void dma_sndout_intr(void) {
 bool dma_sndin_write_memory(uint32_t val) {
     if (dma[CHANNEL_SOUNDIN].csr&DMA_ENABLE) {
         
-        if ((dma[CHANNEL_SOUNDIN].next%4) || (dma[CHANNEL_SOUNDIN].limit%4)) {
+        if ((dma[CHANNEL_SOUNDIN].next | dma[CHANNEL_SOUNDIN].limit) & 3) {
             Log_Printf(LOG_ERROR, "[DMA] Channel Sound In: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                        dma[CHANNEL_SOUNDIN].next, dma[CHANNEL_SOUNDIN].limit);
-            abort();
+            return false;
         }
         
         Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel Sound In: Write to memory at $%08x, %i bytes",
@@ -776,10 +775,10 @@ void dma_printer_read_memory(void) {
         Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel Printer: Read from memory at $%08x, %i bytes",
                    dma[CHANNEL_PRINTER].next,dma[CHANNEL_PRINTER].limit-dma[CHANNEL_PRINTER].next);
         
-        if ((dma[CHANNEL_PRINTER].limit%4) || (dma[CHANNEL_PRINTER].next%4)) {
+        if ((dma[CHANNEL_PRINTER].limit | dma[CHANNEL_PRINTER].next) & 3) {
             Log_Printf(LOG_ERROR, "[DMA] Channel Printer: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                        dma[CHANNEL_PRINTER].next, dma[CHANNEL_PRINTER].limit);
-            abort();
+            return;
         }
         
         while (dma[CHANNEL_PRINTER].next<dma[CHANNEL_PRINTER].limit && lp_buffer.size<lp_buffer.limit) {
@@ -831,7 +830,7 @@ bool dma_enet_write_memory(bool bop, bool eop) {
         return bop;
     }
     if (!enet_rx_buffer.frag) {
-        if ((dma[CHANNEL_EN_RX].limit%DMA_BURST_SIZE) || (dma[CHANNEL_EN_RX].next%DMA_BURST_SIZE)) {
+        if ((dma[CHANNEL_EN_RX].limit | dma[CHANNEL_EN_RX].next) & 15) {
             Log_Printf(LOG_ERROR, "[DMA] Channel Ethernet Receive: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
                        dma[CHANNEL_EN_RX].next, dma[CHANNEL_EN_RX].limit);
             return bop;
@@ -982,41 +981,33 @@ bool dma_enet_read_memory(void) {
 
 
 /* Memory to Memory */
-void DMA_M2M_IO_Handler(void) {
-    if (dma[CHANNEL_R2M].csr&DMA_ENABLE) {
-        dma_m2m_write_memory();
-        CycInt_UpdateCyclesEvent(4, EVENT_DMA_M2M_IO);
-    }
-}
-
 void dma_m2m(void) {
-    if ((dma[CHANNEL_M2R].csr&DMA_ENABLE) && (dma[CHANNEL_R2M].csr&DMA_ENABLE)) {
-        if (((dma[CHANNEL_R2M].limit-dma[CHANNEL_R2M].next)%DMA_BURST_SIZE) ||
-            ((dma[CHANNEL_M2R].limit-dma[CHANNEL_M2R].next)%DMA_BURST_SIZE)) {
-            Log_Printf(LOG_ERROR, "[DMA] Channel M2M: Error! Memory not burst size aligned!");
-            return;
+    if (!CycInt_EventPending(EVENT_DMA_M2M_IO)) {
+        if ((dma[CHANNEL_M2R].csr & dma[CHANNEL_R2M].csr) & DMA_ENABLE) {
+            Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel M2M: Copying %i bytes from $%08X to %i bytes at $%08X.",
+                       dma[CHANNEL_M2R].limit - dma[CHANNEL_M2R].next, dma[CHANNEL_M2R].next,
+                       dma[CHANNEL_R2M].limit - dma[CHANNEL_R2M].next, dma[CHANNEL_R2M].next);
+            
+            CycInt_AddCyclesEvent(4, EVENT_DMA_M2M_IO);
         }
-        
-        Log_Printf(LOG_DMA_LEVEL, "[DMA] Channel M2M: Copying %i bytes from $%08X to %i bytes at $%08X.",
-                   dma[CHANNEL_M2R].limit-dma[CHANNEL_M2R].next,dma[CHANNEL_M2R].next,
-                   dma[CHANNEL_R2M].limit-dma[CHANNEL_R2M].next,dma[CHANNEL_R2M].next);
-        
-        CycInt_AddCyclesEvent(4, EVENT_DMA_M2M_IO);
     }
 }
 
-void dma_m2m_write_memory(void) {
-    
+static void dma_m2m_write_memory(void) {
     if (dma[CHANNEL_R2M].next<dma[CHANNEL_R2M].limit) {
-        
-        if (dma[CHANNEL_M2R].next<dma[CHANNEL_M2R].limit) {
+        if ((dma[CHANNEL_M2R].csr&DMA_ENABLE) && dma[CHANNEL_M2R].next<dma[CHANNEL_M2R].limit) {
             /* (Re)fill the buffer, if there is still data to read */
+            if ((dma[CHANNEL_M2R].limit | dma[CHANNEL_M2R].next) & 15) {
+                Log_Printf(LOG_ERROR, "[DMA] Channel M2R: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+                           dma[CHANNEL_M2R].next, dma[CHANNEL_M2R].limit);
+                dma[CHANNEL_M2R].csr &= ~DMA_ENABLE;
+                return;
+            }
             m2mdma_buf_size = 0;
-            
             while (m2mdma_buf_size < DMA_BURST_SIZE) {
                 uint32_t val = get_long(dma[CHANNEL_M2R].next);
                 if (hardware_bus_error) {
-                    Log_Printf(LOG_WARN, "[DMA] Channel M2M: Bus error while reading from %08x", dma[CHANNEL_M2R].next);
+                    Log_Printf(LOG_WARN, "[DMA] Channel M2R: Bus error while reading from %08x", dma[CHANNEL_M2R].next);
                     dma_bus_error(CHANNEL_M2R);
                     return;
                 }
@@ -1024,7 +1015,6 @@ void dma_m2m_write_memory(void) {
                 m2mdma_buf_size += 4;
                 dma[CHANNEL_M2R].next += 4;
             }
-            
             dma_interrupt(CHANNEL_M2R);
         } else {
             /* Re-use data in buffer */
@@ -1032,10 +1022,16 @@ void dma_m2m_write_memory(void) {
         }
         
         /* Write the contents of the buffer to memory */
+        if ((dma[CHANNEL_R2M].limit | dma[CHANNEL_R2M].next) & 15) {
+            Log_Printf(LOG_ERROR, "[DMA] Channel R2M: Error! Bad alignment! (Next: $%08X, Limit: $%08X)",
+                       dma[CHANNEL_R2M].next, dma[CHANNEL_R2M].limit);
+            dma[CHANNEL_R2M].csr &= ~DMA_ENABLE;
+            return;
+        }
         while (m2mdma_buf_size > 0) {
             put_long(dma[CHANNEL_R2M].next, dma_getlong(m2mdma_buf, DMA_BURST_SIZE - m2mdma_buf_size));
             if (hardware_bus_error) {
-                Log_Printf(LOG_WARN, "[DMA] Channel M2M: Bus error while writing to %08x", dma[CHANNEL_R2M].next);
+                Log_Printf(LOG_WARN, "[DMA] Channel R2M: Bus error while writing to %08x", dma[CHANNEL_R2M].next);
                 dma_bus_error(CHANNEL_R2M);
                 return;
             }
@@ -1043,8 +1039,16 @@ void dma_m2m_write_memory(void) {
             dma[CHANNEL_R2M].next += 4;
         }
     }
-    
     dma_interrupt(CHANNEL_R2M);
+}
+
+void DMA_M2M_IO_Handler(void) {
+    if (dma[CHANNEL_R2M].csr&DMA_ENABLE) {
+        dma_m2m_write_memory();
+        if (dma[CHANNEL_R2M].csr&DMA_ENABLE) {
+            CycInt_UpdateCyclesEvent(4, EVENT_DMA_M2M_IO);
+        }
+    }
 }
 
 

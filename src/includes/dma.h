@@ -59,7 +59,6 @@ extern uint8_t dma_dsp_read_memory(void);
 extern bool dma_dsp_ready(void);
 
 extern void dma_m2m(void);
-extern void dma_m2m_write_memory(void);
 
 extern uint8_t dma_scc_read_memory(void);
 extern bool dma_scc_ready(void);
