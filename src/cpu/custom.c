@@ -491,14 +491,17 @@ void do_cycles_ce_hatari_blitter (int cycles)
 #endif
 
 
+// CPU time already charged but not yet advanced by a full chipset cycle.
+int ce020_cycle_remainder;
 void do_cycles_ce020 (int cycles)
 {
 #ifndef WINUAE_FOR_HATARI
+#if 0
 	evt_t cc;
-	static int extra;
+#endif
 
-	cycles += extra;
-	extra = 0;
+	cycles += ce020_cycle_remainder;
+	ce020_cycle_remainder = 0;
 	if (!cycles) {
 		return;
 	}
@@ -507,7 +510,7 @@ void do_cycles_ce020 (int cycles)
 		do_cck(true);
 		cycles -= CYCLE_UNIT;
 	}
-	extra += cycles;
+	ce020_cycle_remainder += cycles;
 #if 0
 	if (cycles > 0) {
 		cc = get_cycles();
@@ -519,10 +522,8 @@ void do_cycles_ce020 (int cycles)
 #endif
 
 #else						/* WINUAE_FOR_HATARI */
-	static int extra;
-
-	cycles += extra;
-	extra = 0;
+	cycles += ce020_cycle_remainder;
+	ce020_cycle_remainder = 0;
 	if (!cycles) {
 		return;
 	}
@@ -530,7 +531,7 @@ void do_cycles_ce020 (int cycles)
 		do_cycles(1 * CYCLE_UNIT);
 		cycles -= CYCLE_UNIT;
 	}
-	extra += cycles;
+	ce020_cycle_remainder += cycles;
 #endif
 }
 
