@@ -128,25 +128,29 @@ static int get_channel(uint32_t address) {
     }
 }
 
-static uint32_t get_interrupt_type(int channel) {
+static void dma_set_interrupt(int channel, uint8_t state) {
+    uint32_t interrupt;
+    
     switch (channel) {
-        case CHANNEL_SCSI:     return INT_SCSI_DMA;
-        case CHANNEL_SOUNDOUT: return INT_SND_OUT_DMA;
-        case CHANNEL_DISK:     return INT_DISK_DMA;
-        case CHANNEL_SOUNDIN:  return INT_SND_IN_DMA;
-        case CHANNEL_PRINTER:  return INT_PRINTER_DMA;
-        case CHANNEL_SCC:      return INT_SCC_DMA;
-        case CHANNEL_DSP:      return INT_DSP_DMA;
-        case CHANNEL_EN_TX:    return INT_EN_TX_DMA;
-        case CHANNEL_EN_RX:    return INT_EN_RX_DMA;
-        case CHANNEL_VIDEO:    return INT_VIDEO;
-        case CHANNEL_M2R:      return INT_M2R_DMA;
-        case CHANNEL_R2M:      return INT_R2M_DMA;
+        case CHANNEL_SCSI:     interrupt = INT_SCSI_DMA;    break;
+        case CHANNEL_SOUNDOUT: interrupt = INT_SND_OUT_DMA; break;
+        case CHANNEL_DISK:     interrupt = INT_DISK_DMA;    break;
+        case CHANNEL_SOUNDIN:  interrupt = INT_SND_IN_DMA;  break;
+        case CHANNEL_PRINTER:  interrupt = INT_PRINTER_DMA; break;
+        case CHANNEL_SCC:      interrupt = INT_SCC_DMA;     break;
+        case CHANNEL_DSP:      interrupt = INT_DSP_DMA;     break;
+        case CHANNEL_EN_TX:    interrupt = INT_EN_TX_DMA;   break;
+        case CHANNEL_EN_RX:    interrupt = INT_EN_RX_DMA;   break;
+        case CHANNEL_VIDEO:    interrupt = INT_VIDEO;       break;
+        case CHANNEL_M2R:      interrupt = INT_M2R_DMA;     break;
+        case CHANNEL_R2M:      interrupt = INT_R2M_DMA;     break;
 
         default:
             Log_Printf(LOG_ERROR, "Unknown DMA interrupt!\n");
             abort();
     }
+    
+    set_interrupt(interrupt, state);
 }
 
 
@@ -247,7 +251,7 @@ void DMA_CSR_Write(void) {
         }
     }
     if (!(dma[channel].csr&DMA_COMPLETE)) {
-        set_interrupt(get_interrupt_type(channel), RELEASE_INT);
+        dma_set_interrupt(channel, RELEASE_INT);
     }
 }
 
@@ -378,7 +382,7 @@ static void dma_interrupt(int channel) {
         }
     }
     if (dma[channel].csr & DMA_COMPLETE) {
-        set_interrupt(get_interrupt_type(channel), SET_INT);
+        dma_set_interrupt(channel, SET_INT);
     }
 }
 
@@ -389,7 +393,7 @@ static void dma_bus_error(int channel) {
     dma[channel].csr &= ~DMA_ENABLE;
     dma[channel].csr |= (DMA_COMPLETE|DMA_BUSEXC);
 
-    set_interrupt(get_interrupt_type(channel), SET_INT);
+    dma_set_interrupt(channel, SET_INT);
 }
 
 /* DMA Read and Write Memory Functions */
@@ -817,7 +821,7 @@ static void dma_enet_interrupt(int channel) {
         } else {
             dma[channel].csr &= ~DMA_ENABLE; /* all done */
         }
-        set_interrupt(get_interrupt_type(channel), SET_INT);
+        dma_set_interrupt(channel, SET_INT);
     }
 }
 
@@ -1109,13 +1113,11 @@ uint8_t dma_dsp_read_memory(void) {
 }
 
 bool dma_dsp_ready(void) {
-    if (!(dma[CHANNEL_DSP].csr&DMA_ENABLE) ||
-        !(dma[CHANNEL_DSP].next<dma[CHANNEL_DSP].limit)) {
-        Log_Printf(LOG_DEBUG, "[DMA] Channel DSP: Not ready!");
-        return false;
-    } else {
+    if ((dma[CHANNEL_DSP].csr&DMA_ENABLE) && dma[CHANNEL_DSP].next<dma[CHANNEL_DSP].limit) {
         return true;
     }
+    Log_Printf(LOG_DEBUG, "[DMA] Channel DSP: Not ready!");
+    return false;
 }
 
 
@@ -1165,13 +1167,11 @@ uint8_t dma_scc_read_memory(void) {
 }
 
 bool dma_scc_ready(void) {
-    if (!(dma[CHANNEL_SCC].csr&DMA_ENABLE) ||
-        !(dma[CHANNEL_SCC].next<dma[CHANNEL_SCC].limit)) {
-        Log_Printf(LOG_DEBUG, "[DMA] Channel SCC: Not ready!");
-        return false;
-    } else {
+    if ((dma[CHANNEL_SCC].csr&DMA_ENABLE) && dma[CHANNEL_SCC].next<dma[CHANNEL_SCC].limit) {
         return true;
     }
+    Log_Printf(LOG_DEBUG, "[DMA] Channel SCC: Not ready!");
+    return false;
 }
 
 
@@ -1261,7 +1261,7 @@ void TDMA_CSR_Write(void) {
         }
     }
     if (!(dma[channel].csr&DMA_COMPLETE)) {
-        set_interrupt(get_interrupt_type(channel), RELEASE_INT);
+        dma_set_interrupt(channel, RELEASE_INT);
     }
 }
 
